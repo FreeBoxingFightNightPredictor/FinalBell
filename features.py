@@ -46,7 +46,7 @@ def build_invite_link(league_code, invite_code):
 def build_social_urls(share_text, share_url=APP_SHARE_URL):
     enc_txt = urllib.parse.quote(share_text)
     enc_url = urllib.parse.quote(share_url)
-    x_url = "https://twitter.com" + "/intent/tweet?text=" + enc_txt
+    x_url = "https://x.com" + "/intent/post?text=" + enc_txt
     fb_url = "https://facebook.com" + "/sharer/sharer.php?u=" + enc_url + "&quote=" + enc_txt
     tg_url = "https://t.me" + "/share/url?url=" + enc_url + "&text=" + enc_txt
     return x_url, fb_url, tg_url
@@ -76,32 +76,27 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
       * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
       body {{ background: transparent; padding: 4px 0; }}
       .grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }}
-      button {{
+      a, button {{
         display: flex; align-items: center; justify-content: center; gap: 8px;
         background: #0f172a; border: 1px solid #334155; border-radius: 10px;
         padding: 10px 10px; color: #f8fafc; font-size: 13px; font-weight: 700;
-        cursor: pointer; transition: border-color 0.15s, background 0.15s;
+        text-decoration: none; cursor: pointer; transition: border-color 0.15s, background 0.15s;
       }}
-      button:hover {{ border-color: #d4af37; background: #1e293b; }}
+      a:hover, button:hover {{ border-color: #d4af37; background: #1e293b; }}
     </style>
     </head>
     <body>
       <div class="grid">
-        <button id="waBtn" type="button">{wa_svg}<span>WhatsApp</span></button>
-        <button id="xBtn" type="button">{x_svg}<span>Post on X</span></button>
-        <button id="fbBtn" type="button">{fb_svg}<span>Facebook</span></button>
-        <button id="tgBtn" type="button">{tg_svg}<span>Telegram</span></button>
+        <a href="{swa}" target="_blank" rel="noopener noreferrer">{wa_svg}<span>WhatsApp</span></a>
+        <a href="{sx}" target="_blank" rel="noopener noreferrer">{x_svg}<span>Post on X</span></a>
+        <a href="{sfb}" target="_blank" rel="noopener noreferrer">{fb_svg}<span>Facebook</span></a>
+        <a href="{stg}" target="_blank" rel="noopener noreferrer">{tg_svg}<span>Telegram</span></a>
         <button id="igBtn" type="button">{ig_svg}<span id="igLbl">Instagram</span></button>
         <button id="cpBtn" type="button">{cp_svg}<span id="cpLbl">Copy / Share</span></button>
       </div>
       <script>
         const txt = {js_text};
         const url = {js_url};
-        const openPop = (u) => window.open(u, "_blank", "noopener,noreferrer");
-        document.getElementById("waBtn").addEventListener("click", () => openPop({js_wa}));
-        document.getElementById("xBtn").addEventListener("click", () => openPop({js_x}));
-        document.getElementById("fbBtn").addEventListener("click", () => openPop({js_fb}));
-        document.getElementById("tgBtn").addEventListener("click", () => openPop({js_tg}));
         async function copyFallback(el, doneMsg, resetMsg) {{
           try {{ await navigator.clipboard.writeText(txt); }} catch (e) {{}}
           el.textContent = doneMsg;
@@ -110,7 +105,7 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
         document.getElementById("igBtn").addEventListener("click", async () => {{
           const lbl = document.getElementById("igLbl");
           await copyFallback(lbl, "✅ Copied for IG!", "Instagram");
-          openPop("https://instagram.com");
+          window.open("https://instagram.com", "_blank", "noopener,noreferrer");
         }});
         document.getElementById("cpBtn").addEventListener("click", async () => {{
           const lbl = document.getElementById("cpLbl");
