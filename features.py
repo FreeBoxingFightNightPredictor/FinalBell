@@ -53,9 +53,13 @@ def build_social_urls(share_text, share_url=APP_SHARE_URL):
 
 def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     sx, sfb, stg = build_social_urls(share_text, share_url)
-    swa = build_whatsapp_url(share_text)
+    swa = "https://whatsapp.com" + "/send?text=" + urllib.parse.quote(share_text)
     js_text = json.dumps(share_text)
     js_url = json.dumps(share_url)
+    js_wa = json.dumps(swa)
+    js_x = json.dumps(sx)
+    js_fb = json.dumps(sfb)
+    js_tg = json.dumps(stg)
 
     wa_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#25D366'><path d='M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.5 0 .16 5.34.16 11.91c0 2.1.55 4.15 1.6 5.96L0 24l6.33-1.66a11.86 11.86 0 0 0 5.74 1.46h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.47-8.41zM12.08 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z'/></svg>"
     x_svg = "<svg width='15' height='15' viewBox='0 0 24 24' fill='#ffffff'><path d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/></svg>"
@@ -72,27 +76,32 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
       * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
       body {{ background: transparent; padding: 4px 0; }}
       .grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }}
-      a, button {{
+      button {{
         display: flex; align-items: center; justify-content: center; gap: 8px;
         background: #0f172a; border: 1px solid #334155; border-radius: 10px;
         padding: 10px 10px; color: #f8fafc; font-size: 13px; font-weight: 700;
-        text-decoration: none; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+        cursor: pointer; transition: border-color 0.15s, background 0.15s;
       }}
-      a:hover, button:hover {{ border-color: #d4af37; background: #1e293b; }}
+      button:hover {{ border-color: #d4af37; background: #1e293b; }}
     </style>
     </head>
     <body>
       <div class="grid">
-        <a href="{swa}" target="_blank" rel="noopener noreferrer">{wa_svg}<span>WhatsApp</span></a>
-        <a href="{sx}" target="_blank" rel="noopener noreferrer">{x_svg}<span>Post on X</span></a>
-        <a href="{sfb}" target="_blank" rel="noopener noreferrer">{fb_svg}<span>Facebook</span></a>
-        <a href="{stg}" target="_blank" rel="noopener noreferrer">{tg_svg}<span>Telegram</span></a>
+        <button id="waBtn" type="button">{wa_svg}<span>WhatsApp</span></button>
+        <button id="xBtn" type="button">{x_svg}<span>Post on X</span></button>
+        <button id="fbBtn" type="button">{fb_svg}<span>Facebook</span></button>
+        <button id="tgBtn" type="button">{tg_svg}<span>Telegram</span></button>
         <button id="igBtn" type="button">{ig_svg}<span id="igLbl">Instagram</span></button>
         <button id="cpBtn" type="button">{cp_svg}<span id="cpLbl">Copy / Share</span></button>
       </div>
       <script>
         const txt = {js_text};
         const url = {js_url};
+        const openPop = (u) => window.open(u, "_blank", "noopener,noreferrer");
+        document.getElementById("waBtn").addEventListener("click", () => openPop({js_wa}));
+        document.getElementById("xBtn").addEventListener("click", () => openPop({js_x}));
+        document.getElementById("fbBtn").addEventListener("click", () => openPop({js_fb}));
+        document.getElementById("tgBtn").addEventListener("click", () => openPop({js_tg}));
         async function copyFallback(el, doneMsg, resetMsg) {{
           try {{ await navigator.clipboard.writeText(txt); }} catch (e) {{}}
           el.textContent = doneMsg;
@@ -101,7 +110,7 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
         document.getElementById("igBtn").addEventListener("click", async () => {{
           const lbl = document.getElementById("igLbl");
           await copyFallback(lbl, "✅ Copied for IG!", "Instagram");
-          window.open("https://instagram.com", "_blank", "noopener,noreferrer");
+          openPop("https://instagram.com");
         }});
         document.getElementById("cpBtn").addEventListener("click", async () => {{
           const lbl = document.getElementById("cpLbl");
