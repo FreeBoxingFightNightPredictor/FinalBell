@@ -58,10 +58,12 @@ def render_footer():
         f"</div>",
         unsafe_allow_html=True,
     )
-    g1, g2, g3, g4 = st.columns(4)
+    g1, g2 = st.columns(2)
     g1.link_button("🥊 Gloves", AMAZON_URL_GLOVES, use_container_width=True)
-    g2.link_button("🩹 Wraps", AMAZON_URL_WRAPS, use_container_width=True)
-    g3.link_button("🛡️ Guards", AMAZON_URL_GUARDS, use_container_width=True)
+    g2.link_button("🩹 Hand Wraps", AMAZON_URL_WRAPS, use_container_width=True)
+
+    g3, g4 = st.columns(2)
+    g3.link_button("🛡️ Mouth & Groin Guards", AMAZON_URL_GUARDS, use_container_width=True)
     g4.link_button("🎒 Punch Bags", AMAZON_URL_BAGS, use_container_width=True)
 
     f1, f2 = st.columns(2)
