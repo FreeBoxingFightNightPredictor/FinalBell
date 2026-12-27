@@ -39,7 +39,8 @@ AMAZON_URL_GUARDS = "https://link.amazon/B03BD0HBB"
 AMAZON_URL_BAGS = "https://link.amazon/B013uZa6z"
 
 def build_invite_link(league_code, invite_code):
-    return f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'league': league_code, 'code': invite_code})}"
+    base = APP_SHARE_URL.rstrip("/")
+    return f"{base}/?{urllib.parse.urlencode({'league': league_code, 'code': invite_code})}"
 
 def build_social_urls(share_text, share_url=APP_SHARE_URL):
     enc_txt = urllib.parse.quote(share_text)
@@ -48,6 +49,26 @@ def build_social_urls(share_text, share_url=APP_SHARE_URL):
     fb_url = f"https://facebook.com{enc_url}&quote={enc_txt}"
     tg_url = f"https://t.me{enc_url}&text={enc_txt}"
     return x_url, fb_url, tg_url
+
+def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
+    sx, sfb, stg = build_social_urls(share_text, share_url)
+    swa = build_whatsapp_url(share_text)
+
+    wa_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#25D366'><path d='M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.5 0 .16 5.34.16 11.91c0 2.1.55 4.15 1.6 5.96L0 24l6.33-1.66a11.86 11.86 0 0 0 5.74 1.46h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.47-8.41zM12.08 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z'/></svg>"
+    x_svg = "<svg width='15' height='15' viewBox='0 0 24 24' fill='#ffffff'><path d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/></svg>"
+    fb_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#1877F2'><path d='M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z'/></svg>"
+    tg_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#26A5E4'><path d='M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z'/></svg>"
+
+    btn_style = "display:flex;align-items:center;justify-content:center;gap:8px;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:9px 10px;color:#f8fafc;font-size:13px;font-weight:700;text-decoration:none;"
+    st.markdown(
+        f"<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;'>"
+        f"<a href='{swa}' target='_blank' rel='noopener' style='{btn_style}'>{wa_svg}<span>WhatsApp</span></a>"
+        f"<a href='{sx}' target='_blank' rel='noopener' style='{btn_style}'>{x_svg}<span>Post on X</span></a>"
+        f"<a href='{sfb}' target='_blank' rel='noopener' style='{btn_style}'>{fb_svg}<span>Facebook</span></a>"
+        f"<a href='{stg}' target='_blank' rel='noopener' style='{btn_style}'>{tg_svg}<span>Telegram</span></a>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
 
 def render_footer():
     st.divider()
@@ -152,22 +173,23 @@ def render_ringside_corner(league_code, all_leagues, current_user=""):
                     st.rerun()
 
 def render_local_invite_kit(league_code, invite_code, key_suffix="", prize_note="", logo_b64="", spon_txt="", slogo_b64="", extra_sponsors=None):
+    base = APP_SHARE_URL.rstrip("/")
     inv_url = build_invite_link(league_code, invite_code)
-    card_url = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'card', 'league': league_code})}"
+    card_url = f"{base}/?{urllib.parse.urlencode({'view': 'card', 'league': league_code})}"
     share_msg = f"🥊 Join {league_code} on Final Bell!\n📱 Live Running Order: {card_url}\n🏆 Predictor League (Code: {invite_code}): {inv_url}"
 
     c1, c2 = st.columns([2.3, 1])
     with c1:
         st.caption(f"🔑 **League Code:** `{league_code}` • **Invite Code:** `{invite_code}`")
         st.text_input("Predictor Invite Link:", value=inv_url, disabled=True, key=f"inv_u_{league_code}_{key_suffix}")
-        b1, b2 = st.columns(2)
-        b1.link_button("📲 WhatsApp Invite", build_whatsapp_url(share_msg), use_container_width=True)
         pdf_bytes = build_qr_flyer_pdf_bytes(league_code, "SCAN-CARD", card_url, prize_note, logo_b64, spon_txt, slogo_b64, extra_sponsors)
-        b2.download_button("🖨️ A4 QR Poster (.pdf)", pdf_bytes, f"{league_code.lower()}-qr-poster.pdf", "application/pdf", key=f"pdf_{league_code}_{key_suffix}", use_container_width=True)
+        st.download_button("🖨️ A4 QR Poster (.pdf)", pdf_bytes, f"{league_code.lower()}-qr-poster.pdf", "application/pdf", key=f"pdf_{league_code}_{key_suffix}", use_container_width=True)
         tent_bytes = build_table_tent_png_bytes(league_code, "SCAN-CARD", card_url, prize_note, logo_b64, spon_txt)
         st.download_button("🪧 Download Table / Bar Card (.png)", tent_bytes, f"{league_code.lower()}-table-card.png", "image/png", key=f"tnt_{league_code}_{key_suffix}", use_container_width=True)
     with c2:
         st.image(generate_qr_png_bytes(card_url, logo_b64 or get_default_brand_logo_b64()), caption="Scan for Running Order", use_container_width=True)
+    render_social_share_grid(share_msg, inv_url)
+
 def build_share_slip_text(player_name, league_code, picks_rows, fight_lookup, invite_code=""):
     lines = [f"🥊 {player_name}'s Final Bell Picks ({league_code}):"]
     for p in picks_rows:
@@ -176,7 +198,7 @@ def build_share_slip_text(player_name, league_code, picks_rows, fight_lookup, in
             continue
         r_s = f" ({format_round_group_label(p['pick_round'])})" if p.get("pick_method") == "KO/TKO" and p.get("pick_round") else ""
         lines.append(f"• {f['fighter_a']} vs {f['fighter_b']} → {p['pick_winner']} ({p.get('pick_method', '')}{r_s})")
-    join_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL
+    join_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     lines.append(f"\nLock in your picks free:\n{join_u}")
     return "\n".join(lines)
 
@@ -185,7 +207,8 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     st.success(f"🥊 **{len(picks_rows)} pick(s)** locked in for **{player_name}** in **{league_code}**!")
     slip_txt = build_share_slip_text(player_name, league_code, picks_rows, fight_lookup, invite_code)
     st.code(slip_txt, language=None)
-    st.link_button("📲 Share My Fight Slip on WhatsApp", build_whatsapp_url(slip_txt), type="primary", use_container_width=True)
+    share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
+    render_social_share_grid(slip_txt, share_u)
 
 def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
     open_key = f"open_concierge_{key_prefix}"
