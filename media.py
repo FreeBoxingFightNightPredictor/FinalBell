@@ -14,6 +14,10 @@ except Exception:
     qrcode = None
 
 
+def build_whatsapp_url(text_msg):
+    return "https://whatsapp.com" + urllib.parse.quote(str(text_msg or ""), safe="")
+
+
 def _load_font(size, bold=False):
     candidates = (
         [
@@ -53,11 +57,9 @@ def get_default_brand_logo_b64():
     draw.rounded_rectangle([6, 6, W - 6, W - 6], radius=44, fill=(14, 19, 32, 255), outline=(212, 175, 55, 255), width=7)
     draw.rounded_rectangle([18, 18, W - 18, W - 18], radius=34, outline=(180, 140, 45, 160), width=2)
 
-    # Ring ropes
     for ry in (62, 86, 110):
         draw.line([(36, ry), (W - 36, ry)], fill=(212, 175, 55, 170), width=3)
 
-    # Stylized championship bell & crown emblem
     draw.pieslice([76, 48, 164, 128], start=180, end=360, fill=(229, 193, 88, 255))
     draw.rectangle([76, 86, 164, 118], fill=(229, 193, 88, 255))
     draw.rounded_rectangle([68, 112, 172, 126], radius=6, fill=(248, 224, 142, 255))
@@ -180,6 +182,8 @@ def unpack_bout_show_meta(raw_val):
         return {k: str(d.get(k) or "") for k in empty}
     except Exception:
         return empty
+
+
 def generate_qr_png_bytes(url, logo_b64=""):
     if qrcode is None:
         im = Image.new("RGB", (320, 320), (255, 255, 255))
@@ -243,7 +247,6 @@ def build_table_tent_png_bytes(league_code, invite_code, target_url, prize_note=
     if prize_note:
         draw.text((190, 150), str(prize_note)[:38], fill=(203, 213, 225), font=f_sm)
 
-    # QR white card
     qr_bytes = generate_qr_png_bytes(target_url, badge)
     qr_im = Image.open(io.BytesIO(qr_bytes)).convert("RGB").resize((430, 430), Image.NEAREST)
     draw.rounded_rectangle([145, 255, W - 145, 725], radius=24, fill=(255, 255, 255), outline=(212, 175, 55), width=4)
@@ -265,7 +268,6 @@ def build_table_tent_png_bytes(league_code, invite_code, target_url, prize_note=
 
 
 def build_qr_flyer_pdf_bytes(league_code, invite_code, target_url, prize_note="", logo_b64="", spon_txt="", slogo_b64="", extra_sponsors=None):
-    # A4 portrait at 150 DPI -> 1240 x 1754 px
     W, H = 1240, 1754
     img = Image.new("RGB", (W, H), (10, 13, 20))
     draw = ImageDraw.Draw(img)
@@ -293,7 +295,6 @@ def build_qr_flyer_pdf_bytes(league_code, invite_code, target_url, prize_note=""
     if prize_note:
         draw.text((310, 232), str(prize_note)[:44], fill=(203, 213, 225), font=f_sm)
 
-    # Large central QR card
     qr_bytes = generate_qr_png_bytes(target_url, badge)
     qr_im = Image.open(io.BytesIO(qr_bytes)).convert("RGB").resize((720, 720), Image.NEAREST)
     draw.rounded_rectangle([230, 410, W - 230, 1190], radius=34, fill=(255, 255, 255), outline=(212, 175, 55), width=6)
@@ -327,7 +328,6 @@ def build_qr_flyer_pdf_bytes(league_code, invite_code, target_url, prize_note=""
 
 
 def build_mc_running_order_pdf_bytes(league_code, prize_note="", bouts_list=None, logo_b64="", spon_txt=""):
-    # Clean printable A4 white/dark-ink sheet for MC, Ring Announcer & Corner Inspectors
     W, H = 1240, 1754
     img = Image.new("RGB", (W, H), (255, 255, 255))
     draw = ImageDraw.Draw(img)
