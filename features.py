@@ -43,6 +43,14 @@ def build_invite_link(league_code, invite_code):
     base = APP_SHARE_URL.rstrip("/")
     return f"{base}/?{urllib.parse.urlencode({'league': league_code, 'code': invite_code})}"
 
+def build_social_urls(share_text, share_url=APP_SHARE_URL):
+    enc_txt = urllib.parse.quote(share_text)
+    enc_url = urllib.parse.quote(share_url)
+    x_url = f"https://twitter.com{enc_txt}"
+    fb_url = f"https://facebook.com{enc_url}&quote={enc_txt}"
+    tg_url = f"https://t.me{enc_url}&text={enc_txt}"
+    return x_url, fb_url, tg_url
+
 def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     sx, sfb, stg = build_social_urls(share_text, share_url)
     swa = build_whatsapp_url(share_text)
