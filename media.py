@@ -36,93 +36,109 @@ def _round_paste(base_img, overlay_rgba, pos, radius=14):
 
 
 def build_whatsapp_url(message_text):
-    return f"https://whatsapp.com{urllib.parse.quote(message_text)}"
+    return "https://whatsapp.com" + "/send?text=" + urllib.parse.quote(message_text)
 
 
 @st.cache_data(show_spinner=False)
 def get_default_brand_logo_b64():
+    for fname in ["logo.png", "final_bell_logo.png", "assets/logo.png"]:
+        if os.path.exists(fname):
+            try:
+                with open(fname, "rb") as f:
+                    im = Image.open(f).convert("RGBA")
+                    im.thumbnail((256, 256), Image.LANCZOS)
+                    buf = io.BytesIO()
+                    im.save(buf, format="PNG", optimize=True)
+                    return base64.b64encode(buf.getvalue()).decode("ascii")
+            except Exception:
+                pass
+
     S = 1024
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    # Outer Championship Gold Rim & Deep Midnight Badge
-    d.rounded_rectangle([24, 24, S - 24, S - 24], radius=220, fill=(10, 14, 24, 255), outline=(212, 175, 55, 255), width=28)
-    d.rounded_rectangle([68, 68, S - 68, S - 68], radius=186, outline=(160, 125, 35, 160), width=6)
+    # Outer Championship Gold Rim & Deep Obsidian Badge
+    d.rounded_rectangle([24, 24, S - 24, S - 24], radius=220, fill=(10, 14, 24, 255), outline=(212, 175, 55, 255), width=32)
+    d.rounded_rectangle([72, 72, S - 72, S - 72], radius=182, outline=(229, 193, 88, 170), width=8)
 
-    # Subtle Boxing Ring Ropes in Background (Alpha-Composited)
+    # Boxing Ring Ropes & Warm Spotlight Glow
     overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    ropes = [(300, (185, 28, 28, 70)), (440, (226, 232, 240, 50)), (580, (29, 78, 216, 70))]
+    ropes = [(300, (220, 38, 38, 85)), (440, (241, 245, 249, 65)), (580, (37, 99, 235, 85))]
     for ry, rcol in ropes:
-        od.line([(84, ry), (S - 84, ry)], fill=rcol, width=10)
+        od.line([(88, ry), (S - 88, ry)], fill=rcol, width=12)
 
-    # Soft Alpha-Blended Warm Spotlight Glow Behind Bell
     glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     gld = ImageDraw.Draw(glow)
-    for r in range(310, 10, -10):
-        alpha = int(14 * (1 - r / 310))
-        gld.ellipse([564 - r, 460 - r, 564 + r, 460 + r], fill=(229, 193, 88, alpha))
+    for r in range(340, 10, -10):
+        alpha = int(20 * (1 - r / 340))
+        gld.ellipse([540 - r, 460 - r, 540 + r, 460 + r], fill=(229, 193, 88, alpha))
     img = Image.alpha_composite(img, overlay)
     img = Image.alpha_composite(img, glow)
     d = ImageDraw.Draw(img)
 
-    # Rich Mahogany Wooden Base with Bevel
-    d.rounded_rectangle([176, 792, 848, 864], radius=18, fill=(112, 58, 28, 255), outline=(58, 28, 12, 255), width=8)
-    d.rounded_rectangle([188, 800, 836, 822], radius=8, fill=(168, 96, 52, 255))
+    # Rich Mahogany Wooden Base with Gold Trim
+    d.rounded_rectangle([176, 792, 848, 868], radius=20, fill=(112, 58, 28, 255), outline=(212, 175, 55, 255), width=8)
+    d.rounded_rectangle([190, 802, 834, 824], radius=8, fill=(178, 104, 56, 255))
 
     # Brushed Steel Chrome L-Bracket Stand
-    d.rounded_rectangle([234, 192, 288, 796], radius=12, fill=(148, 160, 178, 255), outline=(55, 65, 81, 255), width=6)
-    d.rectangle([246, 200, 264, 788], fill=(236, 242, 250, 255))
-    d.rounded_rectangle([226, 184, 656, 238], radius=26, fill=(158, 170, 188, 255), outline=(55, 65, 81, 255), width=6)
-    d.rectangle([238, 194, 644, 212], fill=(244, 248, 255, 255))
-    d.ellipse([242, 198, 276, 232], fill=(75, 85, 99, 255), outline=(226, 232, 240, 255), width=4)
+    d.rounded_rectangle([226, 184, 288, 796], radius=14, fill=(148, 160, 178, 255), outline=(55, 65, 81, 255), width=6)
+    d.rectangle([240, 194, 260, 788], fill=(241, 245, 249, 255))
+    d.rounded_rectangle([218, 178, 636, 238], radius=28, fill=(158, 170, 188, 255), outline=(55, 65, 81, 255), width=6)
+    d.rectangle([232, 188, 624, 208], fill=(248, 250, 252, 255))
+    d.ellipse([236, 192, 274, 230], fill=(51, 65, 85, 255), outline=(229, 193, 88, 255), width=6)
 
     # Heavy Steel Mounting Shackle & Brass Crown Loop
-    d.rounded_rectangle([534, 172, 594, 278], radius=22, outline=(195, 206, 222, 255), width=16)
-    d.rounded_rectangle([534, 172, 594, 278], radius=22, outline=(71, 85, 105, 255), width=4)
-    d.rounded_rectangle([524, 246, 604, 266], radius=6, fill=(148, 163, 184, 255), outline=(55, 65, 81, 255), width=4)
-    d.ellipse([540, 258, 588, 304], outline=(184, 134, 11, 255), width=12)
+    d.rounded_rectangle([514, 168, 578, 276], radius=22, outline=(203, 213, 225, 255), width=18)
+    d.rounded_rectangle([514, 168, 578, 276], radius=22, outline=(71, 85, 105, 255), width=4)
+    d.rounded_rectangle([504, 244, 588, 266], radius=6, fill=(148, 163, 184, 255), outline=(55, 65, 81, 255), width=4)
+    d.ellipse([520, 256, 572, 306], outline=(212, 175, 55, 255), width=14)
 
-    # Smooth Gradient Flared Brass Bell
+    # Smooth 24k Gold Flared Championship Bell
     bell_mask = Image.new("L", (S, S), 0)
     md = ImageDraw.Draw(bell_mask)
-    md.rounded_rectangle([488, 296, 640, 336], radius=20, fill=255)
-    for y in range(320, 544):
-        t = (y - 320) / 224.0
-        half_w = int(74 + (t ** 1.65) * 102)
-        md.line([(564 - half_w, y), (564 + half_w, y)], fill=255)
-    md.rounded_rectangle([380, 530, 748, 566], radius=18, fill=255)
+    md.rounded_rectangle([468, 294, 624, 336], radius=20, fill=255)
+    for y in range(320, 552):
+        t = (y - 320) / 232.0
+        half_w = int(76 + (t ** 1.65) * 108)
+        md.line([(546 - half_w, y), (546 + half_w, y)], fill=255)
+    md.rounded_rectangle([354, 536, 738, 576], radius=20, fill=255)
 
     bell_grad = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(bell_grad)
-    for x in range(380, 749):
-        nx = (x - 380) / 368.0
-        spec = max(0.0, 1.0 - abs(nx - 0.36) * 3.4) ** 2
-        rim_shade = 0.62 + 0.38 * (1.0 - abs(nx - 0.45) * 1.6)
-        r = int(min(255, 195 * rim_shade + 65 * spec))
-        g = int(min(255, 148 * rim_shade + 85 * spec))
-        b = int(min(255, 38 * rim_shade + 115 * spec))
-        gd.line([(x, 290), (x, 570)], fill=(r, g, b, 255))
+    for x in range(354, 739):
+        nx = (x - 354) / 384.0
+        spec = max(0.0, 1.0 - abs(nx - 0.35) * 3.2) ** 2
+        rim_shade = 0.65 + 0.35 * (1.0 - abs(nx - 0.45) * 1.5)
+        r = int(min(255, 210 * rim_shade + 55 * spec))
+        g = int(min(255, 162 * rim_shade + 80 * spec))
+        b = int(min(255, 42 * rim_shade + 120 * spec))
+        gd.line([(x, 290), (x, 580)], fill=(r, g, b, 255))
 
-    # Engraved Bell Grooves & Rim Shadow
-    gd.line([(472, 424), (656, 424)], fill=(125, 88, 16, 190), width=6)
-    gd.line([(386, 532), (742, 532)], fill=(125, 88, 16, 210), width=6)
+    # Engraved Bell Grooves & Rim Highlight
+    gd.line([(452, 426), (640, 426)], fill=(125, 88, 16, 200), width=7)
+    gd.line([(362, 538), (730, 538)], fill=(125, 88, 16, 220), width=7)
     img.paste(bell_grad, (0, 0), bell_mask)
 
-    # Alternating Metal Clapper Chain Links
-    for idx, cy in enumerate(range(572, 782, 26)):
+    # Golden Clapper & Chain Links
+    for idx, cy in enumerate(range(580, 782, 26)):
         if idx % 2 == 0:
-            d.rounded_rectangle([553, cy, 575, cy + 30], radius=10, outline=(218, 226, 238, 255), width=6)
+            d.rounded_rectangle([535, cy, 557, cy + 30], radius=10, outline=(226, 232, 240, 255), width=6)
         else:
-            d.line([(564, cy + 4), (564, cy + 26)], fill=(148, 163, 184, 255), width=8)
+            d.line([(546, cy + 4), (546, cy + 26)], fill=(148, 163, 184, 255), width=8)
 
-    # Timekeeper's Wooden Mallet with Wrapped Grip
-    d.rounded_rectangle([396, 748, 772, 776], radius=10, fill=(162, 96, 48, 255), outline=(74, 40, 18, 255), width=4)
-    d.rounded_rectangle([652, 744, 776, 780], radius=10, fill=(38, 28, 22, 255))
-    for gx in range(664, 766, 16):
-        d.line([(gx, 746), (gx, 778)], fill=(72, 54, 42, 255), width=4)
-    d.rounded_rectangle([368, 722, 424, 792], radius=14, fill=(222, 186, 138, 255), outline=(105, 76, 42, 255), width=6)
-    d.line([(376, 734), (416, 734)], fill=(246, 222, 186, 255), width=5)
+    # Striking Hammer & Impact Sparks
+    d.line([(724, 434), (866, 336)], fill=(180, 110, 56, 255), width=24)
+    d.line([(724, 434), (866, 336)], fill=(222, 160, 102, 255), width=8)
+    d.rounded_rectangle([684, 412, 756, 474], radius=14, fill=(220, 38, 38, 255), outline=(255, 247, 214, 255), width=6)
+    d.line([(766, 392), (812, 376)], fill=(255, 247, 214, 255), width=10)
+    d.line([(774, 430), (826, 436)], fill=(229, 193, 88, 255), width=10)
+    d.line([(758, 466), (802, 494)], fill=(255, 247, 214, 255), width=10)
+
+    # Timekeeper's Wooden Mallet on Base
+    d.rounded_rectangle([386, 748, 766, 776], radius=10, fill=(162, 96, 48, 255), outline=(74, 40, 18, 255), width=4)
+    d.rounded_rectangle([646, 744, 770, 780], radius=10, fill=(30, 24, 20, 255))
+    d.rounded_rectangle([358, 722, 416, 792], radius=14, fill=(229, 193, 138, 255), outline=(105, 76, 42, 255), width=6)
 
     im_out = img.resize((256, 256), Image.LANCZOS)
     buf = io.BytesIO()
@@ -185,6 +201,8 @@ def get_all_sponsors(spon_txt="", slogo_b64="", extra_sponsors=None):
         if isinstance(item, dict) and (item.get("text") or item.get("logo")):
             out.append({"text": str(item.get("text") or "").strip(), "logo": str(item.get("logo") or "").strip()})
     return out
+
+
 def render_league_branding(league_name, prize_note="", logo_b64="", spon_txt="", slogo_b64="", extra_sponsors=None, hof_txt=""):
     use_logo = logo_b64 or get_default_brand_logo_b64()
     logo_html = (
@@ -290,6 +308,8 @@ def build_table_tent_png_bytes(league_name, invite_code, join_url, prize_note=""
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+
 def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", logo_b64="", spon_txt="", slogo_b64="", extra_sponsors=None):
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
