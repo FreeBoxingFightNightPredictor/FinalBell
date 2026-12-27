@@ -407,3 +407,137 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
     c.showPage()
     c.save()
     return buf.getvalue()
+def pack_bout_show_meta(gym_a="", rec_a="", walk_a="", gym_b="", rec_b="", walk_b="", notes=""):
+    payload = {
+        "ga": str(gym_a or "").strip(),
+        "ra": str(rec_a or "").strip(),
+        "wa": str(walk_a or "").strip(),
+        "gb": str(gym_b or "").strip(),
+        "rb": str(rec_b or "").strip(),
+        "wb": str(walk_b or "").strip(),
+        "nt": str(notes or "").strip(),
+    }
+    if not any(payload.values()):
+        return ""
+    return "SHOWMETA:" + json.dumps(payload, separators=(",", ":"))
+
+
+def unpack_bout_show_meta(raw_val):
+    s = str(raw_val or "").strip()
+    if s.startswith("SHOWMETA:"):
+        try:
+            d = json.loads(s[len("SHOWMETA:"):])
+            return {
+                "ga": d.get("ga", ""),
+                "ra": d.get("ra", ""),
+                "wa": d.get("wa", ""),
+                "gb": d.get("gb", ""),
+                "rb": d.get("rb", ""),
+                "wb": d.get("wb", ""),
+                "nt": d.get("nt", ""),
+            }
+        except Exception:
+            pass
+    return {"ga": "", "ra": "", "wa": "", "gb": "", "rb": "", "wb": "", "nt": ""}
+
+
+def build_mc_running_order_pdf_bytes(league_name, tagline, club_bouts, logo_b64="", spon_txt=""):
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    W, H = A4
+
+    # Print-friendly light sheet with dark header for laser/inkjet printers
+    c.setFillColor(colors.HexColor("#0f172a"))
+    c.rect(28, H - 108, W - 56, 76, fill=1, stroke=0)
+
+    use_logo = logo_b64 or get_default_brand_logo_b64()
+    if use_logo:
+        try:
+            lg_reader = ImageReader(io.BytesIO(base64.b64decode(use_logo)))
+            c.drawImage(lg_reader, 40, H - 98, width=56, height=56, mask="auto")
+        except Exception:
+            pass
+
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 19)
+    c.drawString(110, H - 64, f"{str(league_name)[:28]} • OFFICIAL MC & CORNER RUNNING ORDER")
+
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica", 10.5)
+    c.drawString(110, H - 84, (tagline or "Ring Announcer, Timekeeper & Corner Sheet • Main Event Pinned #1")[:78])
+
+    y = H - 136
+    c.setFillColor(colors.HexColor("#e2e8f0"))
+    c.rect(28, y - 6, W - 56, 24, fill=1, stroke=0)
+    c.setFillColor(colors.HexColor("#0f172a"))
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawString(36, y + 2, "BOUT")
+    c.drawString(108, y + 2, "RED CORNER")
+    c.drawString(305, y + 2, "BLUE CORNER")
+    c.drawString(495, y + 2, "RESULT / NOTES")
+    y -= 28
+
+    for idx, bf in enumerate(club_bouts):
+        if y < 95:
+            c.showPage()
+            y = H - 60
+        is_me = "[2X]" in f"{bf.get('weight_class') or ''} {bf.get('title_info') or ''}".upper()
+        meta = unpack_bout_show_meta(bf.get("odds_b"))
+        wc = str(bf.get("weight_class") or "").replace("[2X]", "").replace("[2x]", "").strip()
+
+        row_h = 54 if (meta["wa"] or meta["wb"] or meta["nt"]) else 42
+        c.setStrokeColor(colors.HexColor("#cbd5e1"))
+        c.setLineWidth(0.8)
+        c.rect(28, y - row_h + 14, W - 56, row_h, fill=0, stroke=1)
+
+        c.setFillColor(colors.HexColor("#991b1b") if is_me else colors.HexColor("#0f172a"))
+        c.setFont("Helvetica-Bold", 9.5)
+        c.drawString(36, y, "MAIN EVENT" if is_me else f"BOUT {idx + 1}")
+        c.setFillColor(colors.HexColor("#475569"))
+        c.setFont("Helvetica", 8)
+        c.drawString(36, y - 12, wc[:16])
+
+        # Red Corner
+        c.setFillColor(colors.HexColor("#991b1b"))
+        c.setFont("Helvetica-Bold", 10)
+        red_lbl = f"{bf['fighter_a']}" + (f" ({meta['ga']})" if meta["ga"] else "")
+        c.drawString(108, y, red_lbl[:34])
+        c.setFillColor(colors.HexColor("#334155"))
+        c.setFont("Helvetica", 8)
+        sub_a = " • ".join([x for x in [f"Rec: {meta['ra']}" if meta["ra"] else "", f"Walkout: {meta['wa']}" if meta["wa"] else ""]])
+        c.drawString(108, y - 12, sub_a[:42])
+
+        # Blue Corner
+        c.setFillColor(colors.HexColor("#1e3a8a"))
+        c.setFont("Helvetica-Bold", 10)
+        blue_lbl = f"{bf['fighter_b']}" + (f" ({meta['gb']})" if meta["gb"] else "")
+        c.drawString(305, y, blue_lbl[:34])
+        c.setFillColor(colors.HexColor("#334155"))
+        c.setFont("Helvetica", 8)
+        sub_b = " • ".join([x for x in [f"Rec: {meta['rb']}" if meta["rb"] else "", f"Walkout: {meta['wb']}" if meta["wb"] else ""]])
+        c.drawString(305, y - 12, sub_b[:42])
+
+        # Result Box / Status
+        c.setFillColor(colors.HexColor("#0f172a"))
+        c.setFont("Helvetica-Bold", 8.5)
+        if bf.get("status") == "FINISHED":
+            res_s = f"WIN: {bf.get('actual_winner', '')} ({bf.get('actual_method', '')})"
+        elif bf.get("status") == "CANCELLED":
+            res_s = "BOUT OFF / SCRATCHED"
+        else:
+            res_s = "W: ________  M: ______"
+        c.drawString(495, y, res_s[:24])
+        if meta["nt"]:
+            c.setFont("Helvetica", 7.5)
+            c.drawString(495, y - 12, meta["nt"][:26])
+
+        y -= (row_h + 6)
+
+    c.setFillColor(colors.HexColor("#64748b"))
+    c.setFont("Helvetica", 8.5)
+    ftr = f"Official Show Sheet • {spon_txt}" if spon_txt else "Generated by Final Bell Ringside Programme"
+    c.drawString(28, 34, ftr[:95])
+
+    c.showPage()
+    c.save()
+    return buf.getvalue()
