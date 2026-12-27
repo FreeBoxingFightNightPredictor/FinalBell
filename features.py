@@ -59,16 +59,34 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     fb_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#1877F2'><path d='M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z'/></svg>"
     tg_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#26A5E4'><path d='M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z'/></svg>"
 
-    btn_style = "display:flex;align-items:center;justify-content:center;gap:8px;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:9px 10px;color:#f8fafc;font-size:13px;font-weight:700;text-decoration:none;"
-    st.markdown(
-        f"<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;'>"
-        f"<a href='{swa}' target='_blank' rel='noopener' style='{btn_style}'>{wa_svg}<span>WhatsApp</span></a>"
-        f"<a href='{sx}' target='_blank' rel='noopener' style='{btn_style}'>{x_svg}<span>Post on X</span></a>"
-        f"<a href='{sfb}' target='_blank' rel='noopener' style='{btn_style}'>{fb_svg}<span>Facebook</span></a>"
-        f"<a href='{stg}' target='_blank' rel='noopener' style='{btn_style}'>{tg_svg}<span>Telegram</span></a>"
-        f"</div>",
-        unsafe_allow_html=True,
-    )
+    html_code = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <style>
+      * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
+      body {{ background: transparent; padding: 4px 0; }}
+      .grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }}
+      a {{
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+        padding: 10px 10px; color: #f8fafc; font-size: 13px; font-weight: 700;
+        text-decoration: none; transition: border-color 0.15s, background 0.15s;
+      }}
+      a:hover {{ border-color: #d4af37; background: #1e293b; }}
+    </style>
+    </head>
+    <body>
+      <div class="grid">
+        <a href="{swa}" target="_blank" rel="noopener noreferrer">{wa_svg}<span>WhatsApp</span></a>
+        <a href="{sx}" target="_blank" rel="noopener noreferrer">{x_svg}<span>Post on X</span></a>
+        <a href="{sfb}" target="_blank" rel="noopener noreferrer">{fb_svg}<span>Facebook</span></a>
+        <a href="{stg}" target="_blank" rel="noopener noreferrer">{tg_svg}<span>Telegram</span></a>
+      </div>
+    </body>
+    </html>
+    """
+    components.html(html_code, height=104)
 
 def render_footer():
     st.divider()
