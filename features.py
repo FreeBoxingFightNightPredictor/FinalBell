@@ -30,8 +30,8 @@ from auth_db import (
     update_user_credentials_everywhere,
 )
 
-APP_SHARE_URL = "https://streamlit.app"
-TIP_JAR_URL = "https://ko-fi.com"
+APP_SHARE_URL = "https://uk-boxing-predictor.streamlit.app"
+TIP_JAR_URL = "https://ko-fi.com/freeboxingringsidepredictor"
 TIP_PROMOTER_URL = TIP_JAR_URL
 AMAZON_TITLE = "🥊 Train Like a Pro — Top Rated Boxing Gear"
 AMAZON_TEXT = "Shop Top-Rated Boxing Gloves, Hand Wraps & Punch Bags on Amazon UK"
