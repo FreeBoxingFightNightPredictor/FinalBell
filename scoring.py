@@ -13,6 +13,7 @@ ROUND_GROUP_MAP = {
 }
 ROUND_GROUP_PILLS = ["⚡ Early (1–4)", "🔥 Mid (5–8)", "🏁 Late (9–12)"]
 
+
 def round_num_to_group_code(rnd_val):
     if rnd_val is None or str(rnd_val).strip() == "":
         return None
@@ -26,9 +27,11 @@ def round_num_to_group_code(rnd_val):
         return 6
     return 10
 
+
 def format_round_group_label(rnd_val):
     gc = round_num_to_group_code(rnd_val)
     return ROUND_GROUP_MAP.get(gc, "")
+
 
 def is_double_points_fight(fight_obj):
     if not isinstance(fight_obj, dict):
@@ -36,9 +39,11 @@ def is_double_points_fight(fight_obj):
     blob = f"{fight_obj.get('weight_class') or ''} {fight_obj.get('title_info') or ''} {fight_obj.get('event_name') or ''}".upper()
     return "[2X]" in blob or "MAIN EVENT" in blob
 
+
 def clean_title_text(raw_title):
     s = re.sub(r"\[2X\]", "", str(raw_title or ""), flags=re.IGNORECASE).strip()
     return s[:42]
+
 
 def _parse_iso_dt(dt_str):
     if not dt_str:
@@ -52,11 +57,13 @@ def _parse_iso_dt(dt_str):
     except Exception:
         return None
 
+
 def is_locked(lock_time_str):
     dt = _parse_iso_dt(lock_time_str)
     if not dt:
         return False
     return datetime.now(timezone.utc) >= dt
+
 
 def format_fight_times(lock_time_str):
     dt = _parse_iso_dt(lock_time_str)
@@ -65,6 +72,7 @@ def format_fight_times(lock_time_str):
     uk = dt.astimezone(ZoneInfo("Europe/London"))
     et = dt.astimezone(ZoneInfo("America/New_York"))
     return f"{uk.strftime('%a %d %b • %H:%M')} UK ({et.strftime('%I:%M%p').lstrip('0')} ET)"
+
 
 def get_tiered_date_bucket(iso_utc_str):
     try:
@@ -78,6 +86,7 @@ def get_tiered_date_bucket(iso_utc_str):
         return dt_uk.strftime("%Y-%m"), f"🗓️ {dt_uk.strftime('%b %Y')}"
     except Exception:
         return "9999-12-31", "🗓️ TBC"
+
 
 def get_countdown_badge(lock_time_str, status="OPEN"):
     st_up = str(status or "OPEN").upper()
@@ -100,6 +109,7 @@ def get_countdown_badge(lock_time_str, status="OPEN"):
     else:
         lbl = f"🔥 {max(1, mins)}m left"
     return f"<span class='badge-pill' style='background:#172554;color:#93c5fd;border:1px solid #2563eb;'>{lbl}</span>"
+
 
 def calculate_fight_points(pick_row, fight_obj):
     if not pick_row or not fight_obj:
@@ -134,6 +144,7 @@ def calculate_fight_points(pick_row, fight_obj):
         pts *= 2
     return pts, exact
 
+
 def compute_player_summary(user_rows, fight_lookup):
     pts_total, exact_cnt, wins_cnt, scored_cnt, streak = 0, 0, 0, 0, 0
     ordered = sorted(user_rows, key=lambda r: str((fight_lookup.get(r["fight_id"]) or {}).get("lock_time") or ""))
@@ -152,6 +163,7 @@ def compute_player_summary(user_rows, fight_lookup):
             streak = 0
     acc = round((wins_cnt / scored_cnt) * 100) if scored_cnt else 0
     return {"pts": pts_total, "exact": exact_cnt, "wins": wins_cnt, "scored": scored_cnt, "acc": acc, "streak": streak}
+
 
 def render_crowd_bar(fight_obj, all_picks):
     fid = fight_obj.get("id")
@@ -178,7 +190,8 @@ def render_crowd_bar(fight_obj, all_picks):
         unsafe_allow_html=True,
     )
 
-@st.cache_data(ttl=43200, show_spinner=False)
+
+@st.cache_data(ttl=7200, show_spinner=False)
 def fetch_live_boxing_odds_and_sync(_supabase_client=None):
     odds_map = {}
     added_cnt = 0
@@ -222,7 +235,7 @@ def fetch_live_boxing_odds_and_sync(_supabase_client=None):
     except Exception:
         pass
 
-    api_key = st.secrets.get("ODDS_API_KEY", os.environ.get("ODDS_API_KEY", "")).strip()
+    api_key = str(st.secrets.get("ODDS_API_KEY", os.environ.get("ODDS_API_KEY", ""))).strip()
     if api_key:
         try:
             host = "api.the-odds-api." + "com"
@@ -261,6 +274,7 @@ def fetch_live_boxing_odds_and_sync(_supabase_client=None):
             pass
     return odds_map, added_cnt
 
+
 _UK_FRACS = [
     (0.10, "1/10"), (0.125, "1/8"), (0.143, "1/7"), (0.167, "1/6"), (0.20, "1/5"),
     (0.222, "2/9"), (0.25, "1/4"), (0.286, "2/7"), (0.30, "3/10"), (0.333, "1/3"),
@@ -275,6 +289,7 @@ _UK_FRACS = [
     (12.0, "12/1"), (14.0, "14/1"), (16.0, "16/1"), (20.0, "20/1"), (25.0, "25/1"),
 ]
 
+
 def _dec_to_frac(dec_val):
     try:
         v = float(dec_val) - 1.0
@@ -285,6 +300,7 @@ def _dec_to_frac(dec_val):
         return min(_UK_FRACS, key=lambda x: abs(x[0] - v))[1]
     except Exception:
         return ""
+
 
 def get_split_fighter_odds(fighter_a, fighter_b, odds_map):
     if not odds_map:
