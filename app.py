@@ -30,8 +30,8 @@ from auth_db import (
     has_recovery_set, check_recovery_word, update_user_credentials_everywhere, leave_local_league,
 )
 from features import (
-    APP_SHARE_URL, build_invite_link, build_social_urls, render_footer,
-    generate_podium_recap_png_bytes, render_unpicked_reminder_box,
+    APP_SHARE_URL, build_invite_link, build_social_urls, render_social_share_grid,
+    render_footer, generate_podium_recap_png_bytes, render_unpicked_reminder_box,
     render_ringside_corner, render_local_invite_kit, build_share_slip_text,
     show_confirmation_modal, render_concierge_setup_box,
     render_host_league_manager, render_full_admin_panel,
@@ -589,48 +589,11 @@ elif current_tab == "📋 Slip":
                         final_u = canon_u or lu
                         if not canon_u:
                             _ensure_user_registered(final_u, pack_pin_and_recovery(lp), active_league, is_new_user=True)
-                        st.session_state["active_user"], st.session_state["active_pw"], st.session_state["profile_confirmed"], st.session_state["next_tab"] = final_u, lp, True, "📋 Slip"
-                        st.rerun()
-        else:
-            st.caption("🆕 Create your free player account & set an optional Recovery Word in case you forget your PIN.")
-            with st.form("slip_register_form"):
-                rc1, rc2 = st.columns(2)
-                reg_u = rc1.text_input("Choose Nickname (3–20 chars)", placeholder="e.g. RingKing99").strip()
-                reg_p = rc2.text_input("Choose PIN / Password (4+ chars)", type="password").strip()
-                reg_r = st.text_input("Recovery Word (Optional — resets forgotten PIN)", placeholder="e.g. favourite boxer").strip()
-                if st.form_submit_button("🆕 Create Free Account", type="primary", use_container_width=True):
-                    canon_u, _ = find_existing_nickname(reg_u, all_picks, all_leagues)
-                    if not is_clean_name(reg_u):
-                        st.error("⚠️ Use 3–20 letters, numbers, spaces, or underscores.")
-                    elif len(reg_p) < 4:
-                        st.error("⚠️ PIN must be at least 4 characters.")
-                    elif canon_u:
-                        st.error(f"⚠️ **{canon_u}** is already taken! Switch to **🔓 Log In** or choose a different nickname.")
-                    else:
-                        _ensure_user_registered(reg_u, pack_pin_and_recovery(reg_p, reg_r), active_league, is_new_user=True)
-                        st.session_state["active_user"], st.session_state["active_pw"], st.session_state["profile_confirmed"], st.session_state["next_tab"] = reg_u, reg_p, True, "📋 Slip"
-                        st.rerun()
+                        st.session_state["active_user"], st.session_state["active_pw"], st.session_state["profile_confirmed"], st.session_state["next_tab"] = final_u, lp,             inv_c = all_leagues.get(active_league, {}).get("invite_code", "")
+            s_txt = build_share_slip_text(active_user, active_league, my_rows, fight_lookup, inv_c)
+            s_lnk = build_invite_link(active_league, inv_c) if (active_league != "GLOBAL" and inv_c) else APP_SHARE_URL.rstrip("/")
+            render_social_share_grid(s_txt, s_lnk)
 
-        with st.expander("🔑 Forgot Nickname or Reset Password?", expanded=False):
-            sq = st.text_input("Search Nickname (min 2 letters):", key="find_nick_in").strip()
-            if len(sq) >= 2:
-                found_u = sorted({p["username"] for p in all_picks if sq.lower() in p["username"].lower()})
-                if found_u:
-                    st.success("Matching nicknames: " + ", ".join(found_u[:12]))
-                else:
-                    st.info("No matches found.")
-            with st.form("reset_pw_form"):
-                r1, r2 = st.columns(2)
-                ru = r1.text_input("Exact Nickname").strip()
-                rw = r2.text_input("Recovery Word", type="password").strip()
-                npw = st.text_input("New PIN / Password (4+ chars)", type="password").strip()
-                if st.form_submit_button("Reset Password Now", use_container_width=True):
-                    cu, pins = find_existing_nickname(ru, all_picks, all_leagues)
-                    if not cu or len(npw) < 4 or not has_recovery_set(pins) or not check_recovery_word(rw, pins):
-                        st.error("🔒 Could not verify nickname or recovery word (or no recovery word set).")
-                    else:
-                        update_user_credentials_everywhere(cu, pack_pin_and_recovery(npw, rw), all_leagues)
-                        st.success("✅ Password updated! Log in above.")
     else:
         my_rows = [p for p in all_picks if p["username"].lower() == active_user.lower() and (p.get("league_code") or "GLOBAL").upper() == active_league]
         p_sum = compute_player_summary(my_rows, fight_lookup)
