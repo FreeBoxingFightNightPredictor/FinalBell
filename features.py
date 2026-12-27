@@ -46,9 +46,9 @@ def build_invite_link(league_code, invite_code):
 def build_social_urls(share_text, share_url=APP_SHARE_URL):
     enc_txt = urllib.parse.quote(share_text)
     enc_url = urllib.parse.quote(share_url)
-    x_url = f"https://twitter.com{enc_txt}"
-    fb_url = f"https://facebook.com{enc_url}&quote={enc_txt}"
-    tg_url = f"https://t.me{enc_url}&text={enc_txt}"
+    x_url = "https://twitter.com" + "/intent/tweet?text=" + enc_txt
+    fb_url = "https://facebook.com" + "/sharer/sharer.php?u=" + enc_url + "&quote=" + enc_txt
+    tg_url = "https://t.me" + "/share/url?url=" + enc_url + "&text=" + enc_txt
     return x_url, fb_url, tg_url
 
 def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
