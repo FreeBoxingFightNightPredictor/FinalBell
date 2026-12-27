@@ -9,6 +9,7 @@ from datetime import datetime, timezone, timedelta, time
 from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from PIL import Image, ImageDraw
 
 from scoring import (
@@ -42,22 +43,18 @@ def build_invite_link(league_code, invite_code):
     base = APP_SHARE_URL.rstrip("/")
     return f"{base}/?{urllib.parse.urlencode({'league': league_code, 'code': invite_code})}"
 
-def build_social_urls(share_text, share_url=APP_SHARE_URL):
-    enc_txt = urllib.parse.quote(share_text)
-    enc_url = urllib.parse.quote(share_url)
-    x_url = f"https://twitter.com{enc_txt}"
-    fb_url = f"https://facebook.com{enc_url}&quote={enc_txt}"
-    tg_url = f"https://t.me{enc_url}&text={enc_txt}"
-    return x_url, fb_url, tg_url
-
 def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     sx, sfb, stg = build_social_urls(share_text, share_url)
     swa = build_whatsapp_url(share_text)
+    js_text = json.dumps(share_text)
+    js_url = json.dumps(share_url)
 
     wa_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#25D366'><path d='M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.5 0 .16 5.34.16 11.91c0 2.1.55 4.15 1.6 5.96L0 24l6.33-1.66a11.86 11.86 0 0 0 5.74 1.46h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.47-8.41zM12.08 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z'/></svg>"
     x_svg = "<svg width='15' height='15' viewBox='0 0 24 24' fill='#ffffff'><path d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/></svg>"
     fb_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#1877F2'><path d='M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z'/></svg>"
     tg_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#26A5E4'><path d='M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z'/></svg>"
+    ig_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#E4405F'><path d='M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z'/></svg>"
+    cp_svg = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='#e5c158' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path></svg>"
 
     html_code = f"""
     <!DOCTYPE html>
@@ -67,13 +64,13 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
       * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
       body {{ background: transparent; padding: 4px 0; }}
       .grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }}
-      a {{
+      a, button {{
         display: flex; align-items: center; justify-content: center; gap: 8px;
         background: #0f172a; border: 1px solid #334155; border-radius: 10px;
         padding: 10px 10px; color: #f8fafc; font-size: 13px; font-weight: 700;
-        text-decoration: none; transition: border-color 0.15s, background 0.15s;
+        text-decoration: none; cursor: pointer; transition: border-color 0.15s, background 0.15s;
       }}
-      a:hover {{ border-color: #d4af37; background: #1e293b; }}
+      a:hover, button:hover {{ border-color: #d4af37; background: #1e293b; }}
     </style>
     </head>
     <body>
@@ -82,11 +79,34 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
         <a href="{sx}" target="_blank" rel="noopener noreferrer">{x_svg}<span>Post on X</span></a>
         <a href="{sfb}" target="_blank" rel="noopener noreferrer">{fb_svg}<span>Facebook</span></a>
         <a href="{stg}" target="_blank" rel="noopener noreferrer">{tg_svg}<span>Telegram</span></a>
+        <button id="igBtn" type="button">{ig_svg}<span id="igLbl">Instagram</span></button>
+        <button id="cpBtn" type="button">{cp_svg}<span id="cpLbl">Copy / Share</span></button>
       </div>
+      <script>
+        const txt = {js_text};
+        const url = {js_url};
+        async function copyFallback(el, doneMsg, resetMsg) {{
+          try {{ await navigator.clipboard.writeText(txt); }} catch (e) {{}}
+          el.textContent = doneMsg;
+          setTimeout(() => {{ el.textContent = resetMsg; }}, 2400);
+        }}
+        document.getElementById("igBtn").addEventListener("click", async () => {{
+          const lbl = document.getElementById("igLbl");
+          await copyFallback(lbl, "✅ Copied for IG!", "Instagram");
+          window.open("https://instagram.com", "_blank", "noopener,noreferrer");
+        }});
+        document.getElementById("cpBtn").addEventListener("click", async () => {{
+          const lbl = document.getElementById("cpLbl");
+          if (navigator.share) {{
+            try {{ await navigator.share({{ title: "Final Bell Boxing", text: txt, url: url }}); return; }} catch (e) {{}}
+          }}
+          await copyFallback(lbl, "✅ Copied!", "Copy / Share");
+        }});
+      </script>
     </body>
     </html>
     """
-    components.html(html_code, height=104)
+    components.html(html_code, height=154)
 
 def render_footer():
     st.divider()
