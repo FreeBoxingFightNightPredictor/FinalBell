@@ -28,16 +28,16 @@ from auth_db import (
     update_user_credentials_everywhere, is_system_league,
 )
 
-APP_SHARE_URL = "https://streamlit.app"
-TIP_JAR_URL = "https://ko-fi.com"
+APP_SHARE_URL = "https://uk-boxing-predictor.streamlit.app/"
+TIP_JAR_URL = "https://ko-fi.com/freeboxingringsidepredictor"
 TIP_PROMOTER_URL = TIP_JAR_URL
 AMAZON_TITLE = "🥊 Train Like a Pro — Top Rated Boxing Gear"
 AMAZON_TEXT = "Shop Top-Rated Boxing Gloves, Hand Wraps & Punch Bags on Amazon UK"
-AMAZON_URL = "https://link.amazon"
-AMAZON_URL_GLOVES = "https://link.amazon"
-AMAZON_URL_WRAPS = "https://link.amazon"
-AMAZON_URL_GUARDS = "https://link.amazon"
-AMAZON_URL_BAGS = "https://link.amazon"
+AMAZON_URL = "https://amazon.co.uk"
+AMAZON_URL_GLOVES = "https://amazon.co.uk"
+AMAZON_URL_WRAPS = "https://amazon.co.uk"
+AMAZON_URL_GUARDS = "https://amazon.co.uk"
+AMAZON_URL_BAGS = "https://amazon.co.uk"
 
 
 def build_invite_link(league_code, invite_code):
