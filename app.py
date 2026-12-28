@@ -34,11 +34,10 @@ from features import (
     APP_SHARE_URL, build_invite_link, build_social_urls, render_social_share_grid,
     render_footer, generate_podium_recap_png_bytes, render_unpicked_reminder_box,
     render_ringside_corner, render_local_invite_kit, build_share_slip_text,
-    show_confirmation_modal, render_concierge_setup_box,
+    show_confirmation_modal, render_concierge_setup_box, render_promoter_info_page,
     render_host_league_manager, render_full_admin_panel,
     unpack_show_state, save_show_state,
 )
-
 st.set_page_config(page_title="Final Bell • Boxing Fight Night Programme & Predictor", page_icon="🔔", layout="wide")
 inject_mobile_css()
 st.markdown("<style>@import url('https://googleapis.com');</style>", unsafe_allow_html=True)
