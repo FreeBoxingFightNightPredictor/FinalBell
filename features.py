@@ -25,23 +25,25 @@ from media import (
 from auth_db import (
     supabase, clear_db_cache, send_admin_alert_email,
     pack_pin_and_recovery, generate_invite_code, get_league_roster,
-    update_user_credentials_everywhere,
+    update_user_credentials_everywhere, is_system_league,
 )
 
-APP_SHARE_URL = "https://uk-boxing-predictor.streamlit.app/"
-TIP_JAR_URL = "https://ko-fi.com/freeboxingringsidepredictor"
+APP_SHARE_URL = "https://streamlit.app"
+TIP_JAR_URL = "https://ko-fi.com"
 TIP_PROMOTER_URL = TIP_JAR_URL
 AMAZON_TITLE = "🥊 Train Like a Pro — Top Rated Boxing Gear"
 AMAZON_TEXT = "Shop Top-Rated Boxing Gloves, Hand Wraps & Punch Bags on Amazon UK"
-AMAZON_URL = "https://link.amazon/B05tGvjMn"
-AMAZON_URL_GLOVES = "https://link.amazon/B0hAd8FmG"
-AMAZON_URL_WRAPS = "https://link.amazon/B0a7zB6f8"
-AMAZON_URL_GUARDS = "https://link.amazon/B03BD0HBB"
-AMAZON_URL_BAGS = "https://link.amazon/B013uZa6z"
+AMAZON_URL = "https://link.amazon"
+AMAZON_URL_GLOVES = "https://link.amazon"
+AMAZON_URL_WRAPS = "https://link.amazon"
+AMAZON_URL_GUARDS = "https://link.amazon"
+AMAZON_URL_BAGS = "https://link.amazon"
+
 
 def build_invite_link(league_code, invite_code):
     base = APP_SHARE_URL.rstrip("/")
     return f"{base}/?{urllib.parse.urlencode({'league': league_code, 'code': invite_code})}"
+
 
 def build_social_urls(share_text, share_url=APP_SHARE_URL):
     enc_txt = urllib.parse.quote(share_text)
@@ -51,15 +53,12 @@ def build_social_urls(share_text, share_url=APP_SHARE_URL):
     tg_url = "https://t.me" + "/share/url?url=" + enc_url + "&text=" + enc_txt
     return x_url, fb_url, tg_url
 
+
 def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     sx, sfb, stg = build_social_urls(share_text, share_url)
     swa = "https://whatsapp.com" + "/send?text=" + urllib.parse.quote(share_text)
     js_text = json.dumps(share_text)
     js_url = json.dumps(share_url)
-    js_wa = json.dumps(swa)
-    js_x = json.dumps(sx)
-    js_fb = json.dumps(sfb)
-    js_tg = json.dumps(stg)
 
     wa_svg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='#25D366'><path d='M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.5 0 .16 5.34.16 11.91c0 2.1.55 4.15 1.6 5.96L0 24l6.33-1.66a11.86 11.86 0 0 0 5.74 1.46h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.47-8.41zM12.08 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z'/></svg>"
     x_svg = "<svg width='15' height='15' viewBox='0 0 24 24' fill='#ffffff'><path d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/></svg>"
@@ -120,6 +119,7 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     """
     components.html(html_code, height=154)
 
+
 def render_footer():
     st.divider()
     st.markdown(
@@ -141,6 +141,7 @@ def render_footer():
     f1.link_button("🛒 Browse All Boxing Gear (Amazon UK)", AMAZON_URL, use_container_width=True)
     f2.link_button("🔔 Drop a Tip in the Ringside Jar", TIP_JAR_URL, use_container_width=True)
     st.caption("As an Amazon Associate I earn from qualifying purchases • 100% Free Skill-Based Predictor (No Real-Money Gambling)")
+
 
 def generate_podium_recap_png_bytes(league_name, timeframe_lbl, df_lb, total_players, logo_b64="", spon_txt="", slogo_b64="", extra_sp=None):
     W, H = 900, 620
@@ -191,6 +192,7 @@ def generate_podium_recap_png_bytes(league_name, timeframe_lbl, df_lb, total_pla
     img.save(buf, format="PNG")
     return buf.getvalue()
 
+
 def render_unpicked_reminder_box(league_code, invite_code, unpicked_names):
     if not unpicked_names:
         return
@@ -200,6 +202,7 @@ def render_unpicked_reminder_box(league_code, invite_code, unpicked_names):
     c1, c2 = st.columns([2.5, 1.3])
     c1.warning(f"⏳ **Waiting on {len(unpicked_names)} player(s):** {names_str}")
     c2.link_button("📲 Nudge on WhatsApp", build_whatsapp_url(msg), use_container_width=True)
+
 
 def render_ringside_corner(league_code, all_leagues, current_user=""):
     lg = all_leagues.get(league_code, {})
@@ -222,6 +225,7 @@ def render_ringside_corner(league_code, all_leagues, current_user=""):
                     clear_db_cache()
                     st.rerun()
 
+
 def render_local_invite_kit(league_code, invite_code, key_suffix="", prize_note="", logo_b64="", spon_txt="", slogo_b64="", extra_sponsors=None):
     base = APP_SHARE_URL.rstrip("/")
     inv_url = build_invite_link(league_code, invite_code)
@@ -240,6 +244,7 @@ def render_local_invite_kit(league_code, invite_code, key_suffix="", prize_note=
         st.image(generate_qr_png_bytes(card_url, logo_b64 or get_default_brand_logo_b64()), caption="Scan for Running Order", use_container_width=True)
     render_social_share_grid(share_msg, inv_url)
 
+
 def build_share_slip_text(player_name, league_code, picks_rows, fight_lookup, invite_code=""):
     lines = [f"🥊 {player_name}'s Final Bell Picks ({league_code}):"]
     for p in picks_rows:
@@ -252,6 +257,7 @@ def build_share_slip_text(player_name, league_code, picks_rows, fight_lookup, in
     lines.append(f"\nLock in your picks free:\n{join_u}")
     return "\n".join(lines)
 
+
 @st.dialog("✅ Picks Locked In!")
 def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, invite_code="", logo_b64=""):
     st.success(f"🥊 **{len(picks_rows)} pick(s)** locked in for **{player_name}** in **{league_code}**!")
@@ -259,6 +265,7 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     st.code(slip_txt, language=None)
     share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     render_social_share_grid(slip_txt, share_u)
+
 
 def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
     open_key = f"open_concierge_{key_prefix}"
@@ -695,11 +702,13 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
         st.caption("📺 **Venue Big-Screen TV Link:**")
         st.code(tv_lnk, language=None)
         render_local_invite_kit(league_code, inv_code, key_suffix="host_mgr", prize_note=prize, logo_b64=logo_b64, spon_txt=spon, slogo_b64=slogo_b64, extra_sponsors=extra_sp)
+
+
 def render_full_admin_panel(all_fights, all_leagues, all_picks):
     open_cnt = sum(1 for f in all_fights if (f.get("status") or "").upper() == "OPEN")
     fin_cnt = sum(1 for f in all_fights if (f.get("status") or "").upper() == "FINISHED")
     prm_reqs = [k for k in all_leagues if k.startswith("REQ_")]
-    lg_cnt = sum(1 for k in all_leagues if "GLOBAL" not in k.upper() and not k.startswith("REQ_"))
+    lg_cnt = sum(1 for k in all_leagues if not is_system_league(k))
 
     st.markdown(
         f"<div style='display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#0b0e14;border:1px solid rgba(212,175,55,0.45);border-radius:12px;padding:8px 6px;margin:6px 0 8px 0;text-align:center;'>"
@@ -949,7 +958,7 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
                 inc_dates = st.multiselect("Include Pro Fight Dates (Optional):", list(pro_dates.keys()), default=[], format_func=lambda k: pro_dates[k])
                 b_launch, b_del = st.columns(2)
                 if b_launch.form_submit_button("👀 Build & Preview Show Pack", type="primary", use_container_width=True) and supabase:
-                    if new_lg_code and "GLOBAL" not in new_lg_code and new_lg_code not in all_leagues:
+                    if new_lg_code and not is_system_league(new_lg_code) and new_lg_code not in all_leagues:
                         inv_c = generate_invite_code()
                         packed_pw = pack_pin_and_recovery(new_host_pin)
                         final_brand = pack_league_branding(r_prize, r_clogo, r_spon, r_slogo)
@@ -993,7 +1002,7 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
             st.info("No pending Show Programme requests right now.")
 
     elif adm_sec == "🏢 Leagues":
-        priv_lgs = [k for k in sorted(all_leagues.keys()) if "GLOBAL" not in k.upper() and not k.startswith("REQ_")]
+        priv_lgs = [k for k in sorted(all_leagues.keys()) if not is_system_league(k)]
         if priv_lgs:
             sel_l = st.selectbox("Select Private League:", priv_lgs, key="adm_lg_sel")
             l_obj = all_leagues[sel_l]
@@ -1014,14 +1023,14 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
             if u:
                 users_map.setdefault(u.lower(), u)
         for lc, lg in all_leagues.items():
-            if lc.startswith("REQ_"):
+            if str(lc or "").strip().upper().startswith(("REQ_", "ODDS_CACHE")):
                 continue
             cu = str(lg.get("creator_username") or "").strip()
             if cu and not re.fullmatch(r"[0-9a-f]{16,}", cu.lower()) and cu.lower() not in {"system", "admin", "global"}:
                 users_map.setdefault(cu.lower(), cu)
             for t in re.split(r"[|,]", str(lg.get("members") or "")):
                 t = t.strip()
-                if not t or t.startswith(("NOTE:", "PRMREQ:", "LIVE:")):
+                if not t or t.startswith(("NOTE:", "PRMREQ:", "LIVE:", "UPDATED:")):
                     continue
                 if t.startswith("AUTH:"):
                     parts = t.split(":", 2)
@@ -1047,6 +1056,8 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
             if uc2.button("🗑️ Delete Player Account & Picks", use_container_width=True) and supabase:
                 supabase.table("picks").delete().ilike("username", pu).execute()
                 for lc, lg in all_leagues.items():
+                    if str(lc or "").strip().upper().startswith(("REQ_", "ODDS_CACHE")):
+                        continue
                     raw_m = str(lg.get("members") or "")
                     toks = []
                     for t in re.split(r"[|,]", raw_m):
