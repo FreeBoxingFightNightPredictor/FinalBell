@@ -420,6 +420,15 @@ if qp_view == "tv":
     tv_live_board()
     st.stop()
 
+if qp_view == "info":
+    top_i1, top_i2 = st.columns([4, 1.2])
+    top_i1.caption("🏟️ **Final Bell • Club & Promoter Show Pack Overview**")
+    if top_i2.button("🥊 Back to App", use_container_width=True):
+        st.query_params.clear()
+        st.rerun()
+    render_promoter_info_page(all_leagues)
+    render_footer()
+    st.stop()
 
 def _ensure_user_registered(username, packed_pw, target_lg, is_new_user=False):
     if not supabase or not username:
