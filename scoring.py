@@ -2,6 +2,7 @@ import os
 import re
 import json
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 import streamlit as st
@@ -191,15 +192,81 @@ def render_crowd_bar(fight_obj, all_picks):
     )
 
 
+def _parse_db_odds_pair(oa_str, ob_str):
+    try:
+        ma = re.search(r"(\d+(?:\.\d+)?)", str(oa_str or ""))
+        mb = re.search(r"(\d+(?:\.\d+)?)", str(ob_str or ""))
+        if not (ma and mb):
+            return None
+        pa, pb = float(ma.group(1)), float(mb.group(1))
+        if pa <= 1.0 or pb <= 1.0:
+            return None
+        imp_a = round((1.0 / pa) / ((1.0 / pa) + (1.0 / pb)) * 100)
+        return (pa, pb, imp_a, 100 - imp_a)
+    except Exception:
+        return None
+
+
+def _save_persistent_odds_cache(_supabase_client, odds_map):
+    if not (_supabase_client and odds_map):
+        return
+    try:
+        ts_uk = datetime.now(ZoneInfo("Europe/London")).strftime("%d %b %H:%M")
+        blob = "ODDSCACHE:" + json.dumps({"ts": ts_uk, "map": {k: list(v) for k, v in odds_map.items()}}, separators=(",", ":"))
+        existing = _supabase_client.table("leagues").select("league_name").eq("league_name", "ODDS_CACHE").execute().data or []
+        if existing:
+            _supabase_client.table("leagues").update({"prize_note": blob, "members": f"UPDATED:{ts_uk}"}).eq("league_name", "ODDS_CACHE").execute()
+        else:
+            _supabase_client.table("leagues").insert({
+                "league_name": "ODDS_CACHE",
+                "invite_code": "CACHE",
+                "creator_username": "SYSTEM",
+                "selected_fights": "",
+                "prize_note": blob,
+                "members": f"UPDATED:{ts_uk}",
+            }).execute()
+    except Exception:
+        pass
+
+
+def _load_persistent_odds_cache(_supabase_client, fight_rows=None):
+    cached_map = {}
+    cached_ts = ""
+    if _supabase_client:
+        try:
+            res = _supabase_client.table("leagues").select("prize_note").eq("league_name", "ODDS_CACHE").execute().data or []
+            if res:
+                raw = str(res[0].get("prize_note") or "")
+                if raw.startswith("ODDSCACHE:"):
+                    data = json.loads(raw[len("ODDSCACHE:"):])
+                    cached_ts = str(data.get("ts") or "")
+                    for k, v in (data.get("map") or {}).items():
+                        if isinstance(v, list) and len(v) == 4:
+                            cached_map[k] = (float(v[0]), float(v[1]), int(v[2]), int(v[3]))
+        except Exception:
+            pass
+    for r in (fight_rows or []):
+        fa = str(r.get("fighter_a") or "").strip().lower()
+        fb = str(r.get("fighter_b") or "").strip().lower()
+        if fa and fb and f"{fa}|{fb}" not in cached_map:
+            parsed = _parse_db_odds_pair(r.get("odds_a"), r.get("odds_b"))
+            if parsed:
+                pa, pb, imp_a, imp_b = parsed
+                cached_map[f"{fa}|{fb}"] = (pa, pb, imp_a, imp_b)
+                cached_map[f"{fb}|{fa}"] = (pb, pa, imp_b, imp_a)
+    return cached_map, cached_ts
+
+
 @st.cache_data(ttl=7200, show_spinner=False)
 def fetch_live_boxing_odds_and_sync(_supabase_client=None):
     odds_map = {}
     added_cnt = 0
     existing_pairs = set()
+    fight_rows = []
     if _supabase_client:
         try:
-            cur = _supabase_client.table("fights").select("fighter_a,fighter_b").execute().data or []
-            for r in cur:
+            fight_rows = _supabase_client.table("fights").select("id,fighter_a,fighter_b,odds_a,odds_b,status").execute().data or []
+            for r in fight_rows:
                 a, b = str(r.get("fighter_a") or "").strip().lower(), str(r.get("fighter_b") or "").strip().lower()
                 existing_pairs.update({f"{a}|{b}", f"{b}|{a}"})
         except Exception:
@@ -236,6 +303,8 @@ def fetch_live_boxing_odds_and_sync(_supabase_client=None):
         pass
 
     api_key = str(st.secrets.get("ODDS_API_KEY", os.environ.get("ODDS_API_KEY", ""))).strip()
+    live_ok = False
+    err_msg = ""
     if api_key:
         try:
             host = "api.the-odds-api." + "com"
@@ -243,7 +312,7 @@ def fetch_live_boxing_odds_and_sync(_supabase_client=None):
             with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=10) as resp:
                 rem = resp.headers.get("x-requests-remaining", "?")
                 events = json.loads(resp.read().decode("utf-8"))
-            st.session_state["odds_api_diag"] = {"ok": True, "events": len(events), "rem": rem, "err": ""}
+            live_ok = True
             for idx, ev in enumerate(events):
                 h_raw, a_raw = (ev.get("home_team") or "").strip(), (ev.get("away_team") or "").strip()
                 h_team, a_team = h_raw.lower(), a_raw.lower()
@@ -263,8 +332,22 @@ def fetch_live_boxing_odds_and_sync(_supabase_client=None):
                 if _supabase_client and h_raw and a_raw and commence and f"{h_team}|{a_team}" not in existing_pairs:
                     new_rows.append({"id": f"odds_{base_ts}_{idx}", "event_name": ev_title, "fighter_a": h_raw, "fighter_b": a_raw, "weight_class": "", "lock_time": commence, "status": "OPEN", "league_scope": "GLOBAL"})
                     existing_pairs.update({f"{h_team}|{a_team}", f"{a_team}|{h_team}"})
+            if odds_map:
+                _save_persistent_odds_cache(_supabase_client, odds_map)
+            st.session_state["odds_api_diag"] = {"ok": True, "events": len(events), "rem": rem, "err": ""}
+        except urllib.error.HTTPError as he:
+            err_msg = f"HTTP {he.code} (Monthly quota reached)" if he.code in (401, 429) else f"HTTP {he.code}: {he.reason}"
         except Exception as e:
-            st.session_state["odds_api_diag"] = {"ok": False, "events": 0, "rem": "?", "err": str(e)[:90]}
+            err_msg = str(e)[:90]
+
+    if not live_ok or not odds_map:
+        cached_map, cached_ts = _load_persistent_odds_cache(_supabase_client, fight_rows)
+        for k, v in cached_map.items():
+            odds_map.setdefault(k, v)
+        if not live_ok and api_key:
+            bouts_cnt = len(odds_map) // 2
+            cache_note = f" • Serving {bouts_cnt} cached bout(s){f' from {cached_ts}' if cached_ts else ''}" if bouts_cnt else ""
+            st.session_state["odds_api_diag"] = {"ok": False, "events": bouts_cnt, "rem": "0", "err": f"{err_msg}{cache_note}"}
 
     if _supabase_client and new_rows:
         try:
