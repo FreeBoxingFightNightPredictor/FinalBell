@@ -11,6 +11,14 @@ SUPABASE_URL = st.secrets.get("SUPABASE_URL", os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = st.secrets.get("SUPABASE_KEY", os.environ.get("SUPABASE_KEY", "")).strip()
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if (SUPABASE_URL and SUPABASE_KEY) else None
 
+SYSTEM_LEAGUE_PREFIXES = ("REQ_", "ODDS_CACHE")
+
+
+def is_system_league(league_code):
+    up = str(league_code or "").strip().upper()
+    return not up or "GLOBAL" in up or up.startswith(SYSTEM_LEAGUE_PREFIXES)
+
+
 @st.cache_data(ttl=30, show_spinner=False)
 def load_data():
     if not supabase:
@@ -24,8 +32,10 @@ def load_data():
     except Exception:
         return [], {}, []
 
+
 def clear_db_cache():
     load_data.clear()
+
 
 def send_admin_alert_email(subject, body, to_override="", pdf_bytes=None, pdf_filename="poster.pdf", extra_attachment=None):
     sender = str(st.secrets.get("NOTIFY_EMAIL", st.secrets.get("SMTP_USER", os.environ.get("NOTIFY_EMAIL", ""))) or "").strip()
@@ -52,13 +62,17 @@ def send_admin_alert_email(subject, body, to_override="", pdf_bytes=None, pdf_fi
     except Exception as e:
         print(f"Email send error: {e}")
         return False
+
+
 def hash_pw(raw_pw):
     return hashlib.sha256(str(raw_pw or "").strip().encode("utf-8")).hexdigest()
+
 
 def pack_pin_and_recovery(pin_raw, rec_raw=""):
     p_h = hash_pw(pin_raw)
     r_clean = str(rec_raw or "").strip().lower()
     return f"{p_h}|REC:{hash_pw(r_clean)}" if r_clean else p_h
+
 
 def unpack_pin_and_recovery(stored_val):
     s = str(stored_val or "").strip()
@@ -66,6 +80,7 @@ def unpack_pin_and_recovery(stored_val):
         p_part, r_part = s.split("|REC:", 1)
         return p_part.strip(), r_part.strip()
     return s, ""
+
 
 def check_pw(raw_pw, saved_pins):
     if not raw_pw or not saved_pins:
@@ -85,8 +100,10 @@ def check_pw(raw_pw, saved_pins):
             return True
     return False
 
+
 def has_recovery_set(saved_pins):
     return any(bool(unpack_pin_and_recovery(sp)[1]) for sp in (saved_pins or []))
+
 
 def check_recovery_word(rec_word, saved_pins):
     r_clean = str(rec_word or "").strip().lower()
@@ -95,15 +112,19 @@ def check_recovery_word(rec_word, saved_pins):
     target = hash_pw(r_clean)
     return any(unpack_pin_and_recovery(sp)[1] == target for sp in saved_pins)
 
+
 def generate_invite_code():
     return f"BOX-{secrets.randbelow(900000) + 100000}"
+
 
 def is_clean_name(name_str):
     s = str(name_str or "").strip()
     return 3 <= len(s) <= 20 and bool(re.match(r"^[a-zA-Z0-9_ ]+$", s))
 
+
 def _split_member_tokens(raw_members):
     return [t.strip() for t in re.split(r"[|,]", str(raw_members or "")) if t.strip()]
+
 
 def find_existing_nickname(nick, all_picks, all_leagues):
     low = str(nick or "").strip().lower()
@@ -116,7 +137,9 @@ def find_existing_nickname(nick, all_picks, all_leagues):
             canon = canon or u
             if p.get("pin"):
                 pins.append(p["pin"])
-    for lg in all_leagues.values():
+    for lc, lg in all_leagues.items():
+        if str(lc or "").strip().upper().startswith(SYSTEM_LEAGUE_PREFIXES):
+            continue
         for tok in _split_member_tokens(lg.get("members")):
             if tok.startswith("AUTH:"):
                 parts = tok.split(":", 2)
@@ -125,6 +148,7 @@ def find_existing_nickname(nick, all_picks, all_leagues):
                     if parts[2].strip():
                         pins.append(parts[2].strip())
     return canon, list(dict.fromkeys(pins))
+
 
 def record_league_member(league_code, username, all_leagues, packed_pw=""):
     if not supabase or not league_code or league_code not in all_leagues:
@@ -150,6 +174,7 @@ def record_league_member(league_code, username, all_leagues, packed_pw=""):
         supabase.table("leagues").update({"members": new_str}).eq("league_name", league_code).execute()
         clear_db_cache()
 
+
 def get_user_local_leagues(username, all_picks, all_leagues):
     low = str(username or "").strip().lower()
     if not low:
@@ -157,10 +182,10 @@ def get_user_local_leagues(username, all_picks, all_leagues):
     res = set()
     for p in all_picks:
         lc = (p.get("league_code") or "GLOBAL").strip().upper()
-        if "GLOBAL" not in lc and not lc.startswith("REQ_") and str(p.get("username") or "").strip().lower() == low:
+        if not is_system_league(lc) and str(p.get("username") or "").strip().lower() == low:
             res.add(lc)
     for lc, lg in all_leagues.items():
-        if "GLOBAL" in lc or lc.startswith("REQ_"):
+        if is_system_league(lc):
             continue
         if str(lg.get("creator_username") or "").strip().lower() == low:
             res.add(lc)
@@ -171,19 +196,22 @@ def get_user_local_leagues(username, all_picks, all_leagues):
                 res.add(lc)
     return sorted(res)
 
+
 def get_league_roster(league_code, all_leagues, all_picks):
-    if not league_code or "GLOBAL" in league_code.upper() or league_code not in all_leagues:
+    if is_system_league(league_code) or league_code not in all_leagues:
         return []
     lg = all_leagues[league_code]
     roster, seen = [], set()
+
     def _add(u):
         c = str(u or "").strip()
         if c and ":" not in c and not re.fullmatch(r"[0-9a-f]{16,}", c.lower()) and c.lower() not in seen and c.lower() not in {"system", "admin", "global"}:
             seen.add(c.lower())
             roster.append(c)
+
     _add(lg.get("creator_username"))
     for t in _split_member_tokens(lg.get("members")):
-        if t.startswith(("NOTE:", "PRMREQ:")):
+        if t.startswith(("NOTE:", "PRMREQ:", "LIVE:")):
             continue
         if t.startswith("AUTH:") and len(t.split(":", 2)) >= 2:
             _add(t.split(":", 2)[1])
@@ -196,12 +224,15 @@ def get_league_roster(league_code, all_leagues, all_picks):
             _add(p.get("username"))
     return roster
 
+
 def update_user_credentials_everywhere(username, new_packed_pw, all_leagues):
     if not supabase or not username:
         return
     low = username.strip().lower()
     supabase.table("picks").update({"pin": new_packed_pw}).ilike("username", username.strip()).execute()
     for lc, lg in all_leagues.items():
+        if str(lc or "").strip().upper().startswith(SYSTEM_LEAGUE_PREFIXES):
+            continue
         raw_m = str(lg.get("members") or "")
         toks = _split_member_tokens(raw_m)
         changed, out_toks = False, []
@@ -216,6 +247,7 @@ def update_user_credentials_everywhere(username, new_packed_pw, all_leagues):
         if changed:
             supabase.table("leagues").update({"members": "|".join(out_toks)}).eq("league_name", lc).execute()
     clear_db_cache()
+
 
 def leave_local_league(league_code, username, all_leagues):
     if not supabase or not league_code or league_code not in all_leagues:
