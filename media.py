@@ -196,10 +196,17 @@ def unpack_league_branding(raw_val):
 def get_all_sponsors(spon_txt="", slogo_b64="", extra_sponsors=None):
     out = []
     if str(spon_txt or "").strip() or str(slogo_b64 or "").strip():
-        out.append({"text": str(spon_txt or "").strip(), "logo": str(slogo_b64 or "").strip()})
+        out.append({"text": str(spon_txt or "").strip(), "logo": str(slogo_b64 or "").strip(), "url": ""})
     for item in extra_sponsors or []:
         if isinstance(item, dict) and (item.get("text") or item.get("logo")):
-            out.append({"text": str(item.get("text") or "").strip(), "logo": str(item.get("logo") or "").strip()})
+            raw_u = str(item.get("url") or "").strip()
+            if raw_u and not raw_u.startswith(("http://", "https://")):
+                raw_u = "https://" + raw_u
+            out.append({
+                "text": str(item.get("text") or "").strip(),
+                "logo": str(item.get("logo") or "").strip(),
+                "url": raw_u,
+            })
     return out
 
 
@@ -230,12 +237,16 @@ def render_league_branding(league_name, prize_note="", logo_b64="", spon_txt="",
             else ""
         )
         sp_lbl = sp.get("text") or "Official Show Partner"
-        st.markdown(
+        link_tag = "<span style='margin-left:auto;font-size:10.5px;font-weight:800;color:#e5c158;white-space:nowrap;'>Visit ↗</span>" if sp.get("url") else ""
+        card_html = (
             f"<div style='display:flex;align-items:center;gap:9px;background:linear-gradient(90deg,#111622 0%,#1d170d 100%);"
-            f"border:1px solid rgba(212,175,55,0.4);border-radius:9px;padding:5px 10px;margin-bottom:6px;'>"
-            f"{sp_img}<div style='font-size:11.5px;color:#fff;'><span style='color:#e5c158;font-weight:800;'>🤝 OFFICIAL SPONSOR:</span> {sp_lbl}</div></div>",
-            unsafe_allow_html=True,
+            f"border:1px solid rgba(212,175,55,0.4);border-radius:9px;padding:6px 10px;margin-bottom:6px;'>"
+            f"{sp_img}<div style='font-size:11.5px;color:#fff;min-width:0;'><span style='color:#e5c158;font-weight:800;'>🤝 OFFICIAL SPONSOR:</span> {sp_lbl}</div>{link_tag}</div>"
         )
+        if sp.get("url"):
+            st.markdown(f"<a href='{sp['url']}' target='_blank' rel='noopener noreferrer' style='text-decoration:none;display:block;'>{card_html}</a>", unsafe_allow_html=True)
+        else:
+            st.markdown(card_html, unsafe_allow_html=True)
 
 
 def generate_qr_png_bytes(url_text, logo_b64=""):
@@ -315,14 +326,12 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
     c = canvas.Canvas(buf, pagesize=A4)
     W, H = A4
 
-    # Dark Midnight Poster Background & Championship Gold Border
     c.setFillColor(colors.HexColor("#0a0d14"))
     c.rect(0, 0, W, H, fill=1, stroke=0)
     c.setStrokeColor(colors.HexColor("#d4af37"))
     c.setLineWidth(4)
     c.roundRect(24, 24, W - 48, H - 48, 18, fill=0, stroke=1)
 
-    # Top Header Banner
     c.setFillColor(colors.HexColor("#141926"))
     c.roundRect(42, H - 155, W - 84, 115, 14, fill=1, stroke=0)
 
@@ -347,7 +356,6 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
     c.setFont("Helvetica", 11)
     c.drawString(162, H - 134, "Scan below with your phone camera — no app download required")
 
-    # Center QR Code Card
     qr_size = 310
     qr_x = (W - qr_size) / 2
     qr_y = H - 515
@@ -359,7 +367,6 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
     qr_bytes = generate_qr_png_bytes(join_url, use_logo)
     c.drawImage(ImageReader(io.BytesIO(qr_bytes)), qr_x, qr_y, width=qr_size, height=qr_size)
 
-    # Instructions & Optional Invite Code
     c.setFillColor(colors.HexColor("#e5c158"))
     c.setFont("Helvetica-Bold", 20)
     c.drawCentredString(W / 2, qr_y - 52, "SCAN FOR LIVE BOUT ORDER & RESULTS")
@@ -377,7 +384,6 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
         c.setFont("Helvetica-Bold", 14)
         c.drawCentredString(W / 2, qr_y - 113, f"LEAGUE INVITE CODE: {invite_code}")
 
-    # Sponsor Footer Box
     sponsors = get_all_sponsors(spon_txt, slogo_b64, extra_sponsors)
     if sponsors:
         sp = sponsors[0]
@@ -406,4 +412,68 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
 
     c.showPage()
     c.save()
+    return buf.getvalue()
+
+
+def build_show_recap_png_bytes(league_name, bouts, fotn_winner="", logo_b64="", spon_txt="", slogo_b64="", extra_sponsors=None):
+    rows = bouts[:10]
+    W = 1080
+    H = max(720, 290 + len(rows) * 68 + (130 if fotn_winner else 0))
+    img = Image.new("RGB", (W, H), (10, 13, 20))
+    d = ImageDraw.Draw(img)
+    d.rectangle([20, 20, W - 20, H - 20], outline=(212, 175, 55), width=4)
+    d.rectangle([20, 20, W - 20, 150], fill=(22, 19, 14))
+
+    f_title = _load_font(40, bold=True)
+    f_sub = _load_font(20, bold=True)
+    f_row = _load_font(22, bold=True)
+    f_res = _load_font(20, bold=True)
+    f_sm = _load_font(18, bold=True)
+
+    use_logo = logo_b64 or get_default_brand_logo_b64()
+    if use_logo:
+        try:
+            lg = Image.open(io.BytesIO(base64.b64decode(use_logo))).convert("RGBA").resize((96, 96), Image.LANCZOS)
+            _round_paste(img, lg, (44, 36), radius=14)
+        except Exception:
+            pass
+
+    d.text((160, 42), f"{str(league_name)[:26]} • OFFICIAL RESULTS", fill=(229, 193, 88), font=f_title)
+    d.text((160, 96), "FINAL BELL FIGHT NIGHT RECAP", fill=(203, 213, 225), font=f_sub)
+
+    y = 175
+    for idx, b in enumerate(rows):
+        is_me = "[2X]" in str(b.get("weight_class") or "").upper()
+        bg = (38, 28, 12) if is_me else (17, 22, 34)
+        bd = (212, 175, 55) if is_me else (40, 50, 72)
+        d.rounded_rectangle([42, y, W - 42, y + 56], radius=10, fill=bg, outline=bd, width=2)
+        tag = "MAIN EVENT" if is_me else f"BOUT {idx + 1}"
+        d.text((58, y + 16), tag, fill=(229, 193, 88), font=f_sm)
+        match_txt = f"{b.get('fighter_a', '')} vs {b.get('fighter_b', '')}"[:34]
+        d.text((205, y + 15), match_txt, fill=(255, 255, 255), font=f_row)
+        if b.get("status") == "FINISHED":
+            rnd_s = f" R{b['actual_round']}" if b.get("actual_round") else ""
+            res_s = f"WIN: {b.get('actual_winner', '')[:18]} ({b.get('actual_method', '')}{rnd_s})"
+            res_col = (110, 231, 183)
+        elif b.get("status") == "CANCELLED":
+            res_s, res_col = "BOUT OFF", (156, 163, 175)
+        else:
+            res_s, res_col = "UPCOMING", (253, 230, 138)
+        d.text((W - 395, y + 16), res_s, fill=res_col, font=f_res)
+        y += 66
+
+    if fotn_winner:
+        y += 10
+        d.rounded_rectangle([42, y, W - 42, y + 68], radius=12, fill=(46, 24, 12), outline=(245, 158, 11), width=2)
+        d.text((64, y + 20), f"🏆 CROWD FIGHT OF THE NIGHT: {fotn_winner[:44]}", fill=(253, 230, 138), font=f_row)
+
+    sponsors = get_all_sponsors(spon_txt, slogo_b64, extra_sponsors)
+    if sponsors:
+        sp = sponsors[0]
+        d.text((44, H - 56), f"🤝 OFFICIAL SPONSOR: {(sp.get('text') or league_name)[:56]}", fill=(229, 193, 88), font=f_sm)
+    else:
+        d.text((44, H - 56), "Powered by Final Bell • uk-boxing-predictor.streamlit.app", fill=(148, 163, 184), font=f_sm)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
     return buf.getvalue()
