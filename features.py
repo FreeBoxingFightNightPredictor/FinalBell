@@ -283,13 +283,8 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     st.code(slip_txt, language=None)
     share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     render_social_share_grid(slip_txt, share_u)
+
 def render_promoter_info_page(all_leagues):
-     b_col1, b_col2 = st.columns([1.4, 1])
-     btn_lbl = "✖ Close Request Form" if is_open else "📋 Request Free QR Pack"
-     if b_col1.button(btn_lbl, key=f"tog_conc_{key_prefix}", type="primary" if not is_open else "secondary", use_container_width=True):
-         st.session_state[open_key] = not is_open
-         st.rerun()
-     b_col2.link_button("✨ Full Info & Examples", f"{APP_SHARE_URL.rstrip('/')}/?view=info", use_container_width=True)
     logo_b64 = get_default_brand_logo_b64()
     st.markdown(
         f"<div style='background:linear-gradient(135deg,#0b0e14 0%,#26180d 55%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:18px 16px;margin-bottom:12px;text-align:center;'>"
@@ -359,10 +354,12 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
             "</div>",
             unsafe_allow_html=True,
         )
-        btn_lbl = "✖ Close Show Pack Request Form" if is_open else "📋 Request Free Digital Fight Card & QR Pack"
-        if st.button(btn_lbl, key=f"tog_conc_{key_prefix}", type="primary" if not is_open else "secondary", use_container_width=True):
+        b_col1, b_col2 = st.columns([1.4, 1])
+        btn_lbl = "✖ Close Request Form" if is_open else "📋 Request Free QR Pack"
+        if b_col1.button(btn_lbl, key=f"tog_conc_{key_prefix}", type="primary" if not is_open else "secondary", use_container_width=True):
             st.session_state[open_key] = not is_open
             st.rerun()
+        b_col2.link_button("✨ Full Info & Examples", f"{APP_SHARE_URL.rstrip('/')}/?view=info", use_container_width=True)
 
     if is_open:
         with st.container(border=True):
