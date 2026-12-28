@@ -283,6 +283,69 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     st.code(slip_txt, language=None)
     share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     render_social_share_grid(slip_txt, share_u)
+def render_promoter_info_page(all_leagues):
+     b_col1, b_col2 = st.columns([1.4, 1])
+     btn_lbl = "✖ Close Request Form" if is_open else "📋 Request Free QR Pack"
+     if b_col1.button(btn_lbl, key=f"tog_conc_{key_prefix}", type="primary" if not is_open else "secondary", use_container_width=True):
+         st.session_state[open_key] = not is_open
+         st.rerun()
+     b_col2.link_button("✨ Full Info & Examples", f"{APP_SHARE_URL.rstrip('/')}/?view=info", use_container_width=True)
+    logo_b64 = get_default_brand_logo_b64()
+    st.markdown(
+        f"<div style='background:linear-gradient(135deg,#0b0e14 0%,#26180d 55%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:18px 16px;margin-bottom:12px;text-align:center;'>"
+        f"<img src='data:image/png;base64,{logo_b64}' style='width:62px;height:62px;border-radius:14px;border:2px solid #d4af37;margin-bottom:8px;'/>"
+        f"<div style='font-size:10.5px;font-weight:900;color:#e5c158;letter-spacing:1.4px;text-transform:uppercase;'>🏟️ FOR UK BOXING GYMS, AMATEUR CLUBS &amp; WHITE-COLLAR PROMOTERS</div>"
+        f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:36px;letter-spacing:2.5px;color:#fff;line-height:1.05;margin-top:4px;'>UPGRADE YOUR FIGHT NIGHT EXPERIENCE</div>"
+        f"<div style='font-size:13px;color:#cbd5e1;max-width:680px;margin:8px auto 0 auto;line-height:1.45;'>"
+        f"Ditch expensive paper programmes that go out of date the second a bout changes. Give every spectator at your show a <strong>live mobile running order, crowd voting, and official results</strong>—100% free for grassroots clubs."
+        f"</div></div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### 🎁 Everything Included in Your Free Fight Night Pack")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(
+            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📱 1. Live QR Running Order (No App Needed)</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Fans scan a QR code with their phone camera. Your <strong>Main Event stays pinned at #1</strong>, weight classes and rounds are clearly listed, and late walk-ins or bout scratches update on everyone's phone in 8 seconds.</div>"
+            "</div>"
+            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🔴 2. Live Ring Status &amp; Crowd Cheering</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Tap one button ringside to flash <strong>🔴 IN RING NOW</strong> on the active bout. Spectators can vote <em>Back Red / Back Blue</em>, tap to cheer their gym's boxers, and vote for <strong>🏆 Crowd Fight of the Night</strong>.</div>"
+            "</div>"
+            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🖨️ 3. Print-Ready A4 Posters &amp; Bar Table Cards</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Receive custom-branded <strong>A4 QR Wall Posters (.pdf)</strong> for your entrance doors and <strong>Table / Bar Cards (.png)</strong> for ringside tables—featuring your club badge and sponsor logo.</div>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.markdown(
+            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🤝 4. Clickable Sponsor Banners (Cover Show Costs!)</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Feature up to <strong>5 local sponsors</strong> with logos and clickable links to their website or Instagram. Many clubs sell digital programme slots to local businesses for £50–£100 each to help fund their show.</div>"
+            "</div>"
+            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📺 5. Venue Big-Screen TV &amp; Free Predictor Game</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Put the live leaderboard on any venue TV or projector. Fans can play a free skill-based predictor on your card for bragging rights or an offline club prize—keeping the crowd buzzing all night.</div>"
+            "</div>"
+            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📸 6. Morning-After Official Results Graphic</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>As soon as the final bell rings, download a clean, branded <strong>Official Results Recap (.png)</strong> showing every winner, method, and the Crowd Fight of the Night—ready to post on Instagram &amp; Facebook.</div>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("### ⚡ How It Works in 3 Simple Steps")
+    s1, s2, s3 = st.columns(3)
+    s1.info("**Step 1: Send Your Bout List**\nUpload a photo of your bout sheet, paste your matchups, or send your club & sponsor logos below.")
+    s2.info("**Step 2: Print & Display QR**\nWe email your live QR link, 1-tap Host Control link, A4 wall posters, and bar table cards ready for doors open.")
+    s3.info("**Step 3: Tap Results Ringside**\nDuring the show, tap *In Ring Now* and publish winners in 2 seconds—every fan's phone updates live.")
+
+    st.markdown("### 👀 Try the Live Spectator Card & Request Your Free Pack")
+    render_concierge_setup_box(all_leagues, key_prefix="info_page", show_banner=False)
+
 def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
     open_key = f"open_concierge_{key_prefix}"
     is_open = st.session_state.get(open_key, not show_banner)
