@@ -36,6 +36,7 @@ from features import (
     render_ringside_corner, render_local_invite_kit, build_share_slip_text,
     show_confirmation_modal, render_concierge_setup_box,
     render_host_league_manager, render_full_admin_panel,
+    unpack_show_state, save_show_state,
 )
 
 st.set_page_config(page_title="Final Bell • Boxing Fight Night Programme & Predictor", page_icon="🔔", layout="wide")
@@ -78,13 +79,13 @@ def get_tv_state_sig(tv_lg):
     try:
         f_r = supabase.table("fights").select("id,status,actual_winner,actual_method,actual_round").execute().data or []
         p_r = supabase.table("picks").select("username,fight_id,league_code,pick_winner,pick_method,pick_round").execute().data or []
+        m_r = supabase.table("leagues").select("members").eq("league_name", tv_lg).execute().data or []
         f_s = sorted(f"{r['id']}:{r.get('status')}:{r.get('actual_winner')}:{r.get('actual_method')}:{r.get('actual_round')}" for r in f_r)
         p_s = sorted(f"{r.get('username')}:{r.get('fight_id')}:{r.get('league_code')}:{r.get('pick_winner')}" for r in p_r if (r.get("league_code") or "GLOBAL").upper() == tv_lg or tv_lg == "GLOBAL")
-        return hashlib.sha256(("|".join(f_s) + "||" + "|".join(p_s)).encode()).hexdigest()[:16]
+        m_s = str(m_r[0].get("members") or "") if m_r else ""
+        return hashlib.sha256(("|".join(f_s) + "||" + "|".join(p_s) + "||" + m_s).encode()).hexdigest()[:16]
     except Exception:
         return ""
-
-
 def render_league_branding(league_name, prize_txt="", logo_b64="", spon_txt="", slogo_b64="", extra_sp=None, hof_txt=""):
     if logo_b64 or prize_txt:
         if logo_b64:
@@ -102,7 +103,12 @@ def render_league_branding(league_name, prize_txt="", logo_b64="", spon_txt="", 
     if all_sp:
         slot = all_sp[int(datetime.now().timestamp() // 8) % len(all_sp)]
         img_h = f"<img src='data:image/png;base64,{slot['logo']}' style='height:38px; border-radius:6px;'/>" if slot.get("logo") else ""
-        st.markdown(f"<div class='sponsor-card'>{img_h}<div><div style='font-size:10px; color:#e5c158; font-weight:800;'>🤝 OFFICIAL LOCAL SPONSOR</div><div style='font-size:13px; color:#fff; font-weight:600;'>{slot.get('text') or league_name}</div></div></div>", unsafe_allow_html=True)
+        visit_h = "<span style='margin-left:auto;font-size:11px;font-weight:800;color:#e5c158;'>Visit ↗</span>" if slot.get("url") else ""
+        box_h = f"<div class='sponsor-card'>{img_h}<div style='flex:1;min-width:0;'><div style='font-size:10px; color:#e5c158; font-weight:800;'>🤝 OFFICIAL LOCAL SPONSOR</div><div style='font-size:13px; color:#fff; font-weight:600;'>{slot.get('text') or league_name}</div></div>{visit_h}</div>"
+        if slot.get("url"):
+            st.markdown(f"<a href='{slot['url']}' target='_blank' rel='noopener noreferrer' style='text-decoration:none;display:block;'>{box_h}</a>", unsafe_allow_html=True)
+        else:
+            st.markdown(box_h, unsafe_allow_html=True)
 
 
 if not is_system_league(qp_league) and qp_host and qp_key and qp_league in all_leagues and not st.session_state.get("profile_confirmed"):
@@ -129,6 +135,7 @@ if qp_view == "card":
         f_live, l_live, _ = load_data()
         cd_info = l_live.get(cd_lg, {})
         cd_prize, cd_logo, cd_spon, cd_slogo, cd_ex, cd_hof = unpack_league_branding(cd_info.get("prize_note", ""))
+        show_st = unpack_show_state(cd_info.get("members", ""))
         cd_badge_b64 = cd_logo or get_default_brand_logo_b64()
         cd_title = f"FINAL BELL • {cd_lg}" if cd_lg != "GLOBAL" else "FINAL BELL"
         cd_sub = cd_prize if cd_prize else "LIVE SHOW PROGRAMME • MAIN EVENT AT TOP"
@@ -158,6 +165,14 @@ if qp_view == "card":
         if cd_spon or cd_slogo or cd_ex or cd_hof:
             render_league_branding(cd_lg, "", "", cd_spon, cd_slogo, cd_ex, cd_hof)
 
+        if cd_lg != "GLOBAL":
+            p_tag = f" & Win {cd_prize}" if cd_prize else ""
+            if st.button(f"🏆 Play Free {cd_lg} Predictor{p_tag} →", type="primary", use_container_width=True, key=f"cd_pred_cta_{cd_lg}"):
+                st.query_params.clear()
+                st.session_state["active_league"] = cd_lg
+                st.session_state["active_invite"] = cd_info.get("invite_code", "")
+                st.rerun()
+
         if cd_lg == "GLOBAL":
             card_bouts = [f for f in f_live if (f.get("league_scope") or "GLOBAL").upper() == "GLOBAL" and f["status"] in ["OPEN", "FINISHED"]]
         else:
@@ -173,16 +188,23 @@ if qp_view == "card":
             open_indices = [i for i, b in enumerate(card_bouts) if b["status"] == "OPEN"]
             next_up_idx = open_indices[-1] if (open_indices and len(open_indices) < len(card_bouts)) else None
             mid_break = len(card_bouts) // 2 if len(card_bouts) >= 6 else -1
+            in_ring_id = show_st.get("in_ring", "")
+            iv_banner = show_st.get("interval") or "🛎️ 15-MIN INTERVAL • BAR & RINGSIDE RAFFLE DRAW"
+            votes_map = show_st.setdefault("votes", {})
+            cheers_map = show_st.setdefault("cheers", {})
+            user_voted = st.session_state.setdefault(f"cd_voted_{cd_lg}", {})
 
             for idx, bf in enumerate(card_bouts):
                 if idx == mid_break:
                     st.markdown(
-                        "<div style='background:linear-gradient(90deg,#1a150b 0%,#261c0d 100%);border:1px dashed rgba(212,175,55,0.55);border-radius:10px;padding:6px 10px;margin:6px 0;text-align:center;font-size:11px;font-weight:800;color:#fde68a;'>"
-                        "🛎️ 15-MIN INTERVAL • BAR & RINGSIDE RAFFLE DRAW"
-                        "</div>",
+                        f"<div style='background:linear-gradient(90deg,#1a150b 0%,#261c0d 100%);border:1px dashed rgba(212,175,55,0.55);border-radius:10px;padding:6px 10px;margin:6px 0;text-align:center;font-size:11px;font-weight:800;color:#fde68a;'>"
+                        f"{iv_banner}"
+                        f"</div>",
                         unsafe_allow_html=True,
                     )
+                bid = bf["id"]
                 is_me = is_double_points_fight(bf)
+                is_ring = (in_ring_id == bid and bf["status"] == "OPEN")
                 role_pill = (
                     "<span style='background:#7f1d1d;color:#fde68a;border:1px solid #d4af37;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:900;letter-spacing:0.4px;'>🔥 MAIN EVENT</span>"
                     if is_me else
@@ -196,13 +218,33 @@ if qp_view == "card":
                     st_pill = f"<span style='background:#064e3b;color:#a7f3d0;border:1px solid #10b981;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:900;'>✅ {bf.get('actual_winner', '')} ({bf.get('actual_method', '')}{rnd_s})</span>"
                 elif bf["status"] == "CANCELLED":
                     st_pill = "<span style='background:#1f2937;color:#9ca3af;border:1px solid #4b5563;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;'>🚫 BOUT OFF</span>"
-                elif idx == next_up_idx:
+                elif is_ring:
+                    st_pill = "<span style='background:#991b1b;color:#fff;border:1px solid #f87171;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:900;'>🔴 IN RING NOW</span>"
+                elif idx == next_up_idx and not in_ring_id:
                     st_pill = "<span style='background:#78350f;color:#fde68a;border:1px solid #f59e0b;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:900;'>🔔 NEXT IN RING</span>"
                 else:
                     st_pill = f"<span style='background:#121621;color:#cbd5e1;border:1px solid #262d40;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;'>⏰ {format_fight_times(bf.get('lock_time'))}</span>"
 
+                bv = votes_map.get(bid) or {"r": 0, "b": 0}
+                tot_v = int(bv.get("r", 0)) + int(bv.get("b", 0))
+                crowd_bar_h = ""
+                if tot_v > 0:
+                    rp = round((int(bv.get("r", 0)) / tot_v) * 100)
+                    bp = 100 - rp
+                    crowd_bar_h = (
+                        f"<div style='margin-top:6px;'>"
+                        f"<div style='display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;margin-bottom:2px;'>"
+                        f"<span style='color:#f87171;'>🔴 {rp}% ({bv.get('r', 0)})</span>"
+                        f"<span style='color:#94a3b8;'>CROWD PICK ({tot_v})</span>"
+                        f"<span style='color:#60a5fa;'>({bv.get('b', 0)}) {bp}% 🔵</span></div>"
+                        f"<div style='display:flex;height:5px;border-radius:4px;overflow:hidden;background:#1e2536;'>"
+                        f"<div style='width:{rp}%;background:#dc2626;'></div>"
+                        f"<div style='width:{bp}%;background:#2563eb;'></div></div></div>"
+                    )
+
+                card_bd = "#ef4444" if is_ring else ("rgba(212,175,55,0.65)" if is_me else "#1e2536")
                 st.markdown(
-                    f"<div style='background:#0a0d13;border:1px solid #1e2536;border-radius:12px;padding:9px 11px;margin-bottom:7px;'>"
+                    f"<div style='background:#0a0d13;border:1.5px solid {card_bd};border-radius:12px;padding:9px 11px;margin-bottom:4px;'>"
                     f"<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;'>"
                     f"{role_pill}{st_pill}"
                     f"</div>"
@@ -212,9 +254,70 @@ if qp_view == "card":
                     f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{bf['fighter_b']}</div></div>"
                     f"</div>"
                     f"<div style='font-size:11px;color:#94a3b8;text-align:center;'>{meta_txt}</div>"
+                    f"{crowd_bar_h}"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
+
+                if cd_lg != "GLOBAL" and supabase:
+                    ch_rec = cheers_map.setdefault(bid, {"r": 0, "b": 0})
+                    cr, cb = int(ch_rec.get("r", 0)), int(ch_rec.get("b", 0))
+                    if bf["status"] == "OPEN":
+                        u_side = user_voted.get(bid)
+                        ac1, ac2, ac3, ac4 = st.columns([1.3, 1.3, 0.8, 0.8])
+                        if ac1.button(f"{'✅ ' if u_side == 'r' else '🔴 '}Back Red", key=f"cv_r_{cd_lg}_{bid}", use_container_width=True):
+                            v_rec = votes_map.setdefault(bid, {"r": 0, "b": 0})
+                            if u_side == "b":
+                                v_rec["b"] = max(0, int(v_rec.get("b", 0)) - 1)
+                            if u_side != "r":
+                                v_rec["r"] = int(v_rec.get("r", 0)) + 1
+                                user_voted[bid] = "r"
+                                save_show_state(cd_lg, l_live, show_st)
+                                st.rerun()
+                        if ac2.button(f"{'✅ ' if u_side == 'b' else '🔵 '}Back Blue", key=f"cv_b_{cd_lg}_{bid}", use_container_width=True):
+                            v_rec = votes_map.setdefault(bid, {"r": 0, "b": 0})
+                            if u_side == "r":
+                                v_rec["r"] = max(0, int(v_rec.get("r", 0)) - 1)
+                            if u_side != "b":
+                                v_rec["b"] = int(v_rec.get("b", 0)) + 1
+                                user_voted[bid] = "b"
+                                save_show_state(cd_lg, l_live, show_st)
+                                st.rerun()
+                        if ac3.button(f"👏 {cr}", key=f"cc_r_{cd_lg}_{bid}", use_container_width=True):
+                            ch_rec["r"] = cr + 1
+                            save_show_state(cd_lg, l_live, show_st)
+                            st.rerun()
+                        if ac4.button(f"👏 {cb}", key=f"cc_b_{cd_lg}_{bid}", use_container_width=True):
+                            ch_rec["b"] = cb + 1
+                            save_show_state(cd_lg, l_live, show_st)
+                            st.rerun()
+                    else:
+                        cc1, cc2 = st.columns(2)
+                        if cc1.button(f"👏 Cheer Red ({cr})", key=f"cc_fr_{cd_lg}_{bid}", use_container_width=True):
+                            ch_rec["r"] = cr + 1
+                            save_show_state(cd_lg, l_live, show_st)
+                            st.rerun()
+                        if cc2.button(f"👏 Cheer Blue ({cb})", key=f"cc_fb_{cd_lg}_{bid}", use_container_width=True):
+                            ch_rec["b"] = cb + 1
+                            save_show_state(cd_lg, l_live, show_st)
+                            st.rerun()
+
+            if cd_lg != "GLOBAL" and len(card_bouts) >= 2 and supabase:
+                with st.expander("🏆 Vote Crowd Fight of the Night", expanded=False):
+                    fotn_map = show_st.setdefault("fotn", {})
+                    b_opts = [b["id"] for b in card_bouts if b["status"] != "CANCELLED"]
+                    b_names = {b["id"]: f"{b['fighter_a']} vs {b['fighter_b']} ({int(fotn_map.get(b['id'], 0))} votes)" for b in card_bouts}
+                    if b_opts:
+                        cur_f = st.session_state.get(f"cd_fotn_{cd_lg}", "")
+                        sel_f = st.selectbox("Pick Best Bout of the Night:", b_opts, index=b_opts.index(cur_f) if cur_f in b_opts else 0, format_func=lambda x: b_names[x], key=f"fotn_sel_{cd_lg}")
+                        if st.button("🏆 Cast Fight of the Night Vote", type="primary", use_container_width=True, key=f"fotn_btn_{cd_lg}"):
+                            if cur_f and cur_f != sel_f and cur_f in fotn_map:
+                                fotn_map[cur_f] = max(0, int(fotn_map.get(cur_f, 0)) - 1)
+                            if cur_f != sel_f:
+                                fotn_map[sel_f] = int(fotn_map.get(sel_f, 0)) + 1
+                                st.session_state[f"cd_fotn_{cd_lg}"] = sel_f
+                                save_show_state(cd_lg, l_live, show_st)
+                                st.rerun()
 
     live_show_programme()
     card_url = f"{APP_SHARE_URL.rstrip('/')}/?view=card&league={cd_lg}"
@@ -232,6 +335,7 @@ if qp_view == "card":
     render_footer()
     st.stop()
 
+
 if qp_view == "tv":
     tv_lg = qp_league if (not is_system_league(qp_league) and qp_league in all_leagues) else "GLOBAL"
     tv_info = all_leagues.get(tv_lg, {})
@@ -241,7 +345,6 @@ if qp_view == "tv":
     tv_join = build_invite_link(tv_lg, tv_code) if (tv_lg != "GLOBAL" and tv_code) else APP_SHARE_URL.rstrip("/")
     if "tv_sig" not in st.session_state:
         st.session_state["tv_sig"] = get_tv_state_sig(tv_lg)
-
     t1, t2 = st.columns([4.5, 1])
     tv_title = f"FINAL BELL • {tv_lg}" if tv_lg != "GLOBAL" else "FINAL BELL"
     t1.markdown(
@@ -337,8 +440,6 @@ def _ensure_user_registered(username, packed_pw, target_lg, is_new_user=False):
             f"🥊 New Player Signed Up: {username}",
             f"Player: {username}\nLeague: {target_lg}\nTime (UK): {datetime.now(ZoneInfo('Europe/London')).strftime('%a %d %b %Y %H:%M')}",
         )
-
-
 @st.dialog("🔒 Lock In Your Picks")
 def quick_auth_modal(pending_rows, target_lg, target_inv, logo_b64=""):
     st.caption(f"Locking in **{len(pending_rows)}** pick(s) for **{target_lg}** • 100% Free")
@@ -513,7 +614,6 @@ if current_tab == "🥊 Card":
                     if vf["id"] not in user_picks:
                         st.session_state[f"w_{active_league}_{vf['id']}"] = None
                 st.rerun()
-
         rows_to_save = []
         for f in shown_fights:
             locked = f["status"] != "OPEN" or is_locked(f["lock_time"])
@@ -579,6 +679,7 @@ if current_tab == "🥊 Card":
                     st.rerun()
                 else:
                     quick_auth_modal(rows_to_save, active_league, inv_code, lg_logo)
+
 elif current_tab == "📋 Slip":
     if "confirm_popup" in st.session_state:
         pop = st.session_state.pop("confirm_popup")
@@ -669,6 +770,7 @@ elif current_tab == "📋 Slip":
                     leave_local_league(active_league, active_user, all_leagues)
                     st.session_state["active_league"] = "GLOBAL"
                     st.rerun()
+
         if not my_rows:
             st.info("No picks locked in for this card yet — tap **🥊 Card** to make your picks!")
         else:
@@ -688,7 +790,6 @@ elif current_tab == "📋 Slip":
             s_opts = [f"⏳ Open ({len(open_rows)})", f"✅ Finished ({len(fin_rows)})"]
             def_s = s_opts[0] if open_rows else s_opts[1]
             slip_view = st.segmented_control("Slip View:", s_opts, default=def_s, key=f"sv_{active_league}", label_visibility="collapsed") or def_s
-
             if slip_view.startswith("⏳"):
                 if not open_rows:
                     st.info("No open picks right now — tap **🥊 Card** to pick upcoming bouts!")
