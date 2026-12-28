@@ -28,16 +28,24 @@ from auth_db import (
     update_user_credentials_everywhere, is_system_league,
 )
 
-APP_SHARE_URL = "https://uk-boxing-predictor.streamlit.app/"
-TIP_JAR_URL = "https://ko-fi.com/freeboxingringsidepredictor"
-TIP_PROMOTER_URL = TIP_JAR_URL
-AMAZON_TITLE = "🥊 Train Like a Pro — Top Rated Boxing Gear"
-AMAZON_TEXT = "Shop Top-Rated Boxing Gloves, Hand Wraps & Punch Bags on Amazon UK"
-AMAZON_URL = "https://amazon.co.uk"
-AMAZON_URL_GLOVES = "https://amazon.co.uk"
-AMAZON_URL_WRAPS = "https://amazon.co.uk"
-AMAZON_URL_GUARDS = "https://amazon.co.uk"
-AMAZON_URL_BAGS = "https://amazon.co.uk"
+def _get_secret(key, default=""):
+    try:
+        val = st.secrets.get(key, os.environ.get(key, default))
+        return str(val).strip() if val is not None else default
+    except Exception:
+        return str(os.environ.get(key, default)).strip()
+
+
+APP_SHARE_URL = _get_secret("APP_SHARE_URL", "https://streamlit.app").rstrip("/")
+TIP_JAR_URL = _get_secret("TIP_JAR_URL", "https://ko-fi.com")
+TIP_PROMOTER_URL = _get_secret("TIP_PROMOTER_URL", TIP_JAR_URL)
+AMAZON_TITLE = _get_secret("AMAZON_TITLE", "🥊 Train Like a Pro — Top Rated Boxing Gear")
+AMAZON_TEXT = _get_secret("AMAZON_TEXT", "Shop Top-Rated Boxing Gloves, Hand Wraps & Punch Bags on Amazon UK")
+AMAZON_URL = _get_secret("AMAZON_URL", "https://link.amazon")
+AMAZON_URL_GLOVES = _get_secret("AMAZON_URL_GLOVES", AMAZON_URL)
+AMAZON_URL_WRAPS = _get_secret("AMAZON_URL_WRAPS", AMAZON_URL)
+AMAZON_URL_GUARDS = _get_secret("AMAZON_URL_GUARDS", AMAZON_URL)
+AMAZON_URL_BAGS = _get_secret("AMAZON_URL_BAGS", AMAZON_URL)
 
 
 def build_invite_link(league_code, invite_code):
