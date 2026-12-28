@@ -36,7 +36,7 @@ def _round_paste(base_img, overlay_rgba, pos, radius=14):
 
 
 def build_whatsapp_url(message_text):
-    return "https://whatsapp.com" + "/send?text=" + urllib.parse.quote(message_text)
+    return f"https://wa.me{urllib.parse.quote_plus(message_text)}"
 
 
 @st.cache_data(show_spinner=False)
