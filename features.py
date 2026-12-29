@@ -360,14 +360,17 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
     is_open = st.session_state.get(open_key, not show_banner)
 
     if show_banner:
-        st.markdown(
-            "<div style='background:linear-gradient(90deg,#121622 0%,#26180d 100%);border:1.5px solid rgba(212,175,55,0.6);border-radius:14px 14px 0 0;border-bottom:none;padding:11px 14px 8px 14px;margin-top:6px;'>"
-            "<div style='font-size:10px;font-weight:900;color:#e5c158;letter-spacing:0.6px;'>🏟️ FOR BOXING GYMS, AMATEUR CLUBS & SHOW PROMOTERS</div>"
-            "<div style='font-size:15px;font-weight:900;color:#fff;margin-top:2px;'>Get a Free QR Fight Night Running Order & Poster Pack</div>"
-            "<div style='font-size:11.5px;color:#cbd5e1;margin-top:2px;'>Main Event pinned at the top • Live ringside results • A4 QR posters & table cards • Sponsor banners</div>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
+                st.markdown(
+                    "<div style='background:#121622;border:1.5px solid rgba(212,175,55,0.5);border-radius:10px;padding:9px 12px;margin:4px 0 8px 0;font-size:11.5px;color:#e2e8f0;line-height:1.45;'>"
+                    "<strong style='color:#e5c158;'>🎁 What You Will Receive in Your Free Launch Pack:</strong><br/>"
+                    "📱 <strong>Live Mobile QR Running Order</strong> (Main Event pinned #1, live results &amp; crowd voting)<br/>"
+                    "🎛️ <strong>1-Tap Ringside Host Control Link</strong> (flash <em>IN RING NOW</em>, weigh-in checklist &amp; instant results)<br/>"
+                    "🖨️ <strong>Print-Ready A4 QR Poster (.pdf) &amp; Bar Table Card (.png)</strong> with your club &amp; sponsor logos<br/>"
+                    "📸 <strong>Boxer 'Fighting Tonight' Promo Cards (.png)</strong> + <strong>Post-Show Results Graphic</strong><br/>"
+                    "🎽 <strong>Changing-Room Monitor</strong>, <strong>Venue Big-Screen TV</strong> &amp; <strong>Club Season Archive</strong>"
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
         b_col1, b_col2 = st.columns([1.4, 1])
         btn_lbl = "✖ Close Request Form" if is_open else "📋 Request Free QR Pack"
         if b_col1.button(btn_lbl, key=f"tog_conc_{key_prefix}", type="primary" if not is_open else "secondary", use_container_width=True):
