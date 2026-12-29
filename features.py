@@ -293,10 +293,10 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
 def render_promoter_info_page(all_leagues):
     logo_b64 = get_default_brand_logo_b64()
     st.markdown(
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Changing-Room Screen &amp; Weigh-In Checklist</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Open your live <strong>Changing-Room Monitor</strong> on any phone or tablet to show <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
-            "</div>"
+        f"<div style='background:linear-gradient(135deg,#0b0e14 0%,#26180d 55%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:18px 16px;margin-bottom:12px;text-align:center;'>"
+        f"<img src='data:image/png;base64,{logo_b64}' style='width:62px;height:62px;border-radius:14px;border:2px solid #d4af37;margin-bottom:8px;'/>"
+        f"<div style='font-size:10.5px;font-weight:900;color:#e5c158;letter-spacing:1.4px;text-transform:uppercase;'>🏟️ FOR UK BOXING GYMS, AMATEUR CLUBS &amp; WHITE-COLLAR PROMOTERS</div>"
+        f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:36px;letter-spacing:2.5px;color:#fff;line-height:1.05;margin-top:4px;'>COMPLETE FIGHT NIGHT IN A BOX</div>"
         f"<div style='font-size:13px;color:#cbd5e1;max-width:680px;margin:8px auto 0 auto;line-height:1.45;'>"
         f"Ditch expensive paper programmes that go out of date the second a bout changes. Give spectators a <strong>live mobile running order</strong>, give coaches a <strong>changing-room screen</strong>, and turn <strong>bout sponsors &amp; boxer promo graphics</strong> into extra show revenue."
         f"</div></div>",
@@ -317,7 +317,7 @@ def render_promoter_info_page(all_leagues):
             "</div>"
             "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
             "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Changing-Room Screen &amp; Weigh-In Checklist</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Display <strong>?view=backstage</strong> in the dressing rooms showing <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Open your live <strong>Changing-Room Monitor</strong> on any phone or tablet to show <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
             "</div>"
             "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
             "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🖨️ 4. Print-Ready A4 Posters &amp; Bar Table Cards</div>"
