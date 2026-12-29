@@ -635,7 +635,7 @@ def build_club_info_flyer_pdf_bytes(info_url):
 
     boxes = [
         ("1. LIVE SPECTATOR QR RUNNING ORDER & RING STATUS", "• Fans scan a QR poster at the door or bar—Main Event stays pinned #1 at the top.\n• Tap one button ringside to flash 'IN RING NOW' and publish winners in 2 seconds.\n• Live 'Back Red / Back Blue' crowd voting, tap-to-cheer meters & Fight of the Night poll.", "#181f30", "#3b4764"),
-        ("2. CHANGING-ROOM MONITOR & PRINT-READY POSTERS", "• Dedicated dressing-room screen showing In Ring Now, Gloving Up & Warming Up.\n• Private host checklist for weigh-ins, medicals & gloves + 10-second bulk bout paster.\n• Custom A4 QR Wall Posters (.pdf) & Bar Table Cards (.png) with your club badge.", "#181f30", "#d4af37"),
+        ("2. COACH & CORNER LIVE QUEUE & PRINT-READY POSTERS", "• Mobile live queue for corners showing In Ring Now, Gloving Up & Warming Up.\n• Private host checklist for weigh-ins, medicals & gloves + 10-second bulk bout paster.\n• Custom A4 QR Wall Posters (.pdf) & Bar Table Cards (.png) with your club badge.", "#181f30", "#d4af37"),
         ("3. RAISE EXTRA CLUB FUNDS WITH YOUR OWN SPONSORS (KEEP 100%)", "• Feature up to 5 clickable show sponsors + individual Bout Sponsors on your running order.\n• Download 1080x1080 'Fighting Tonight' Instagram promo graphics for every boxer on your bill.\n• Clubs routinely raise £300–£500+ from local businesses to cover hall & medical costs.", "#241b0d", "#e5c158"),
     ]
     for title, bullets, bg_hex, bd_hex in boxes:
