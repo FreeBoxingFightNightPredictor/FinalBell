@@ -543,3 +543,159 @@ def build_boxer_promo_png_bytes(league_name, bout_label, fighter_name, opponent_
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+def build_club_info_flyer_pdf_bytes(info_url):
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    W, H = A4
+
+    def _wrap(txt, x, y, max_w, fname, fsize, col, lead=13.5):
+        c.setFont(fname, fsize)
+        c.setFillColor(col)
+        line = ""
+        for w in txt.split():
+            tst = f"{line} {w}".strip()
+            if c.stringWidth(tst, fname, fsize) <= max_w:
+                line = tst
+            else:
+                c.drawString(x, y, line)
+                y -= lead
+                line = w
+        if line:
+            c.drawString(x, y, line)
+            y -= lead
+        return y
+
+    c.setFillColor(colors.HexColor("#0b0e14"))
+    c.rect(0, 0, W, H, fill=1, stroke=0)
+    c.setStrokeColor(colors.HexColor("#d4af37"))
+    c.setLineWidth(3)
+    c.roundRect(22, 22, W - 44, H - 44, 16, fill=0, stroke=1)
+
+    c.setFillColor(colors.HexColor("#141926"))
+    c.roundRect(38, H - 146, W - 76, 108, 12, fill=1, stroke=0)
+    c.setFillColor(colors.HexColor("#dc2626"))
+    c.rect(38, H - 146, W - 76, 5, fill=1, stroke=0)
+
+    use_logo = get_default_brand_logo_b64()
+    tx_x = 54
+    if use_logo:
+        try:
+            im = Image.open(io.BytesIO(base64.b64decode(use_logo))).convert("RGBA").resize((360, 360), Image.LANCZOS)
+            mask = Image.new("L", (360, 360), 0)
+            ImageDraw.Draw(mask).ellipse([4, 4, 356, 356], fill=255)
+            circ = Image.new("RGBA", (360, 360), (0, 0, 0, 0))
+            circ.paste(im, (0, 0), mask)
+            ImageDraw.Draw(circ).ellipse([4, 4, 356, 356], outline=(212, 175, 55, 255), width=10)
+            lbuf = io.BytesIO()
+            circ.save(lbuf, format="PNG")
+            lbuf.seek(0)
+            c.drawImage(ImageReader(lbuf), 50, H - 134, width=84, height=84, mask="auto")
+            tx_x = 148
+        except Exception:
+            pass
+
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(tx_x, H - 60, "FINAL BELL RINGSIDE  •  UK AMATEUR CLUBS & PROMOTERS")
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 17)
+    c.drawString(tx_x, H - 86, "FREE DIGITAL FIGHT NIGHT PROGRAMME")
+    c.setFillColor(colors.HexColor("#6ee7b7"))
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawString(tx_x, H - 108, "100% Free for Grassroots Boxing  •  No Subscriptions  •  No App Needed")
+
+    y = H - 168
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 11.5)
+    c.drawString(42, y, "DITCH OUTDATED PAPER PROGRAMMES ON FIGHT NIGHT")
+    y -= 15
+    y = _wrap("Stop spending club funds on paper programmes that go out of date the moment a bout scratches on weigh-in day. We build your club a custom live QR programme—completely free—that updates every spectator's phone in 8 seconds.", 42, y, W - 84, "Helvetica", 9.8, colors.HexColor("#e2e8f0"), lead=13)
+
+    y -= 4
+    stats = [("£0 CLUB COST", "100% Free Setup & Hosting"), ("8-SEC UPDATES", "Live Ring & Results Sync"), ("£300–£500+", "Club Sponsor Potential")]
+    st_w = (W - 84 - 16) / 3.0
+    for idx, (big_t, sm_t) in enumerate(stats):
+        sx = 42 + idx * (st_w + 8)
+        c.setFillColor(colors.HexColor("#1a150b"))
+        c.setStrokeColor(colors.HexColor("#b48c2d"))
+        c.setLineWidth(1)
+        c.roundRect(sx, y - 38, st_w, 38, 8, fill=1, stroke=1)
+        c.setFillColor(colors.HexColor("#e5c158"))
+        c.setFont("Helvetica-Bold", 11)
+        c.drawCentredString(sx + st_w / 2, y - 16, big_t)
+        c.setFillColor(colors.HexColor("#cbd5e1"))
+        c.setFont("Helvetica", 8)
+        c.drawCentredString(sx + st_w / 2, y - 30, sm_t)
+    y -= 54
+
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 11.5)
+    c.drawString(42, y, "EVERYTHING INCLUDED IN YOUR FREE SHOW PACK")
+    y -= 11
+
+    boxes = [
+        ("1. LIVE SPECTATOR QR RUNNING ORDER & RING STATUS", "• Fans scan a QR poster at the door or bar—Main Event stays pinned #1 at the top.\n• Tap one button ringside to flash 'IN RING NOW' and publish winners in 2 seconds.\n• Live 'Back Red / Back Blue' crowd voting, tap-to-cheer meters & Fight of the Night poll.", "#181f30", "#3b4764"),
+        ("2. CHANGING-ROOM MONITOR & PRINT-READY POSTERS", "• Dedicated dressing-room screen showing In Ring Now, Gloving Up & Warming Up.\n• Private host checklist for weigh-ins, medicals & gloves + 10-second bulk bout paster.\n• Custom A4 QR Wall Posters (.pdf) & Bar Table Cards (.png) with your club badge.", "#181f30", "#d4af37"),
+        ("3. RAISE EXTRA CLUB FUNDS WITH YOUR OWN SPONSORS (KEEP 100%)", "• Feature up to 5 clickable show sponsors + individual Bout Sponsors on your running order.\n• Download 1080x1080 'Fighting Tonight' Instagram promo graphics for every boxer on your bill.\n• Clubs routinely raise £300–£500+ from local businesses to cover hall & medical costs.", "#241b0d", "#e5c158"),
+    ]
+    for title, bullets, bg_hex, bd_hex in boxes:
+        box_h = 88
+        c.setFillColor(colors.HexColor(bg_hex))
+        c.setStrokeColor(colors.HexColor(bd_hex))
+        c.setLineWidth(1.5)
+        c.roundRect(42, y - box_h, W - 84, box_h, 10, fill=1, stroke=1)
+        c.setFillColor(colors.HexColor("#e5c158"))
+        c.setFont("Helvetica-Bold", 10.5)
+        c.drawString(56, y - 18, title)
+        by = y - 34
+        for line in bullets.split("\n"):
+            by = _wrap(line, 56, by, W - 112, "Helvetica", 9.1, colors.white, lead=12)
+        y -= (box_h + 8)
+
+    y -= 2
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(42, y, "HOW IT WORKS IN 3 SIMPLE STEPS")
+    y -= 10
+    steps = [
+        ("STEP 1: SEND BOUTS", "Upload a photo of your bout sheet or paste your matchups & club logo."),
+        ("STEP 2: DISPLAY QR", "Print your A4 posters & table cards and share boxer promo graphics."),
+        ("STEP 3: RUN RINGSIDE", "Flash In Ring Now & grade bouts in 2 seconds from any phone."),
+    ]
+    col_w = (W - 84 - 16) / 3.0
+    for idx, (st_title, st_desc) in enumerate(steps):
+        sx = 42 + idx * (col_w + 8)
+        c.setFillColor(colors.HexColor("#121622"))
+        c.setStrokeColor(colors.HexColor("#2d3748"))
+        c.setLineWidth(1)
+        c.roundRect(sx, y - 60, col_w, 60, 8, fill=1, stroke=1)
+        c.setFillColor(colors.HexColor("#6ee7b7"))
+        c.setFont("Helvetica-Bold", 9.2)
+        c.drawString(sx + 10, y - 16, st_title)
+        _wrap(st_desc, sx + 10, y - 29, col_w - 20, "Helvetica", 8.3, colors.HexColor("#cbd5e1"), lead=10.5)
+
+    c.setFillColor(colors.HexColor("#121622"))
+    c.setStrokeColor(colors.HexColor("#d4af37"))
+    c.setLineWidth(2)
+    c.roundRect(42, 36, W - 84, 114, 12, fill=1, stroke=1)
+
+    qr_bytes = generate_qr_png_bytes(info_url, use_logo)
+    c.setFillColor(colors.white)
+    c.roundRect(56, 47, 92, 92, 8, fill=1, stroke=0)
+    c.drawImage(ImageReader(io.BytesIO(qr_bytes)), 60, 51, width=84, height=84)
+
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 12.5)
+    c.drawString(162, 125, "CLAIM YOUR FREE SHOW PACK IN 60 SECONDS")
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica", 9.5)
+    c.drawString(162, 107, "1. Scan the QR code to try the live demo & submit your show date.")
+    c.drawString(162, 91, "2. Upload a photo of your bout sheet or paste your matchups.")
+    c.drawString(162, 75, "3. We email your live QR links, posters & ringside controls ready for doors open.")
+    c.setFillColor(colors.HexColor("#94a3b8"))
+    c.setFont("Helvetica-Bold", 7.8)
+    c.drawString(162, 53, f"Final Bell Ringside  •  finalbellringside@gmail.com  •  {info_url.replace('https://', '')}")
+
+    c.showPage()
+    c.save()
+    return buf.getvalue()
