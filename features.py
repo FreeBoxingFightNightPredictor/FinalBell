@@ -20,7 +20,8 @@ from media import (
     get_default_brand_logo_b64, encode_logo_to_b64, pack_league_branding,
     unpack_league_branding, get_all_sponsors, generate_qr_png_bytes,
     build_qr_flyer_pdf_bytes, build_table_tent_png_bytes, build_show_recap_png_bytes,
-    build_boxer_promo_png_bytes, build_whatsapp_url, _load_font, _round_paste,
+    build_boxer_promo_png_bytes, build_club_info_flyer_pdf_bytes, build_whatsapp_url,
+    _load_font, _round_paste,
 )
 from auth_db import (
     supabase, clear_db_cache, send_admin_alert_email,
@@ -301,6 +302,15 @@ def render_promoter_info_page(all_leagues):
         f"Ditch expensive paper programmes that go out of date the second a bout changes. Give spectators a <strong>live mobile running order</strong>, give coaches a <strong>changing-room screen</strong>, and turn <strong>bout sponsors &amp; boxer promo graphics</strong> into extra show revenue."
         f"</div></div>",
         unsafe_allow_html=True,
+    )
+    info_url = f"{APP_SHARE_URL.rstrip('/')}/?view=info"
+    flyer_pdf = build_club_info_flyer_pdf_bytes(info_url)
+    st.download_button(
+        "📥 Download Club Info Flyer (.pdf) — Share With Committee & Coaches",
+        flyer_pdf,
+        "Final_Bell_Club_Free_Pack_Flyer.pdf",
+        "application/pdf",
+        use_container_width=True,
     )
 
     st.markdown("### 🎁 Everything Included in Your Free Fight Night Pack")
