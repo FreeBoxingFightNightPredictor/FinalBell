@@ -253,6 +253,13 @@ if qp_view == "card":
                         f"<div style='width:{rp}%;background:#dc2626;'></div>"
                         f"<div style='width:{bp}%;background:#2563eb;'></div></div></div>"
                     )
+                f_prof = (show_st.get("fighters") or {}).get(bid, {})
+                r_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['rbio']}</div>" if f_prof.get("rbio") else ""
+                b_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['bbio']}</div>" if f_prof.get("bbio") else ""
+                rig_u = f"https://instagram.com{f_prof['rig'].lstrip('@')}" if f_prof.get("rig") else ""
+                big_u = f"https://instagram.com{f_prof['big'].lstrip('@')}" if f_prof.get("big") else ""
+                r_ig_h = f"<div style='margin-top:2px;'><a href='{rig_u}' target='_blank' rel='noopener noreferrer' style='font-size:10px;color:#f87171;font-weight:800;text-decoration:none;'>📸 @{f_prof['rig'].lstrip('@')} ↗</a></div>" if rig_u else ""
+                b_ig_h = f"<div style='margin-top:2px;'><a href='{big_u}' target='_blank' rel='noopener noreferrer' style='font-size:10px;color:#60a5fa;font-weight:800;text-decoration:none;'>📸 @{f_prof['big'].lstrip('@')} ↗</a></div>" if big_u else ""
 
                 card_bd = "#ef4444" if is_ring else ("rgba(212,175,55,0.65)" if is_me else "#1e2536")
                 st.markdown(
@@ -261,15 +268,18 @@ if qp_view == "card":
                     f"{role_pill}{st_pill}"
                     f"</div>"
                     f"<div class='bout-split' style='margin:2px 0 4px 0;'>"
-                    f"<div class='corner-red'><div class='corner-tag-r'>🟥 Red Corner</div><div class='fighter-name'>{bf['fighter_a']}</div></div>"
+                    f"<div class='corner-red'><div class='corner-tag-r'>🟥 Red Corner</div><div class='fighter-name'>{bf['fighter_a']}</div>{r_bio_h}{r_ig_h}</div>"
                     f"<div class='vs-badge'>VS</div>"
-                    f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{bf['fighter_b']}</div></div>"
+                    f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{bf['fighter_b']}</div>{b_bio_h}{b_ig_h}</div>"
                     f"</div>"
                     f"<div style='font-size:11px;color:#94a3b8;text-align:center;'>{meta_txt}</div>"
                     f"{bspon_html}{crowd_bar_h}"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
+                if f_prof.get("tix") and bf["status"] == "OPEN":
+                    tix_u = f_prof["tix"] if f_prof["tix"].startswith(("http://", "https://")) else "https://" + f_prof["tix"]
+                    st.link_button("🎟️ Buy Tickets / Support Fighter", tix_u, use_container_width=True)
                 if cd_lg != "GLOBAL" and supabase:
                     ch_rec = cheers_map.setdefault(bid, {"r": 0, "b": 0})
                     cr, cb = int(ch_rec.get("r", 0)), int(ch_rec.get("b", 0))
