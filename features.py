@@ -297,7 +297,6 @@ def render_promoter_info_page(all_leagues):
             "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Changing-Room Screen &amp; Weigh-In Checklist</div>"
             "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Open your live <strong>Changing-Room Monitor</strong> on any phone or tablet to show <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
             "</div>"
-BOX</div>"
         f"<div style='font-size:13px;color:#cbd5e1;max-width:680px;margin:8px auto 0 auto;line-height:1.45;'>"
         f"Ditch expensive paper programmes that go out of date the second a bout changes. Give spectators a <strong>live mobile running order</strong>, give coaches a <strong>changing-room screen</strong>, and turn <strong>bout sponsors &amp; boxer promo graphics</strong> into extra show revenue."
         f"</div></div>",
