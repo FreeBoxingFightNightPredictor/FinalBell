@@ -639,20 +639,20 @@ def build_club_info_flyer_pdf_bytes(info_url):
         ("3. RAISE EXTRA CLUB FUNDS WITH YOUR OWN SPONSORS (KEEP 100%)", "• Feature up to 5 clickable show sponsors + individual Bout Sponsors on your running order.\n• Download 1080x1080 'Fighting Tonight' Instagram promo graphics for every boxer on your bill.\n• Clubs routinely raise £300–£500+ from local businesses to cover hall & medical costs.", "#241b0d", "#e5c158"),
     ]
     for title, bullets, bg_hex, bd_hex in boxes:
-        box_h = 88
+        box_h = 84
         c.setFillColor(colors.HexColor(bg_hex))
         c.setStrokeColor(colors.HexColor(bd_hex))
         c.setLineWidth(1.5)
         c.roundRect(42, y - box_h, W - 84, box_h, 10, fill=1, stroke=1)
         c.setFillColor(colors.HexColor("#e5c158"))
         c.setFont("Helvetica-Bold", 10.5)
-        c.drawString(56, y - 18, title)
-        by = y - 34
+        c.drawString(56, y - 17, title)
+        by = y - 32
         for line in bullets.split("\n"):
-            by = _wrap(line, 56, by, W - 112, "Helvetica", 9.1, colors.white, lead=12)
-        y -= (box_h + 8)
+            by = _wrap(line, 56, by, W - 112, "Helvetica", 9.0, colors.white, lead=11.5)
+        y -= (box_h + 7)
 
-    y -= 2
+    y -= 12
     c.setFillColor(colors.HexColor("#e5c158"))
     c.setFont("Helvetica-Bold", 11)
     c.drawString(42, y, "HOW IT WORKS IN 3 SIMPLE STEPS")
