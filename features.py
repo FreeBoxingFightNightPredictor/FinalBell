@@ -47,7 +47,7 @@ AMAZON_URL_GUARDS = _get_secret("AMAZON_URL_GUARDS", AMAZON_URL)
 AMAZON_URL_BAGS = _get_secret("AMAZON_URL_BAGS", AMAZON_URL)
 
 def unpack_show_state(raw_members):
-    state = {"in_ring": "", "interval": "", "raffle": "", "votes": {}, "cheers": {}, "fotn": {}, "weighin": {}}
+    state = {"in_ring": "", "interval": "", "raffle": "", "votes": {}, "cheers": {}, "fotn": {}, "weighin": {}, "fighters": {}}
     for tok in str(raw_members or "").split("|"):
         if tok.startswith("SHOWSTATE:"):
             try:
@@ -791,18 +791,27 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
 
             clean_w_cur, cur_bspon = extract_bout_sponsor(ef.get("weight_class"))
             clean_w_cur = re.sub(r"\[2X\]", "", clean_w_cur, flags=re.I).strip()
+            f_meta = (show_st.get("fighters") or {}).get(ef["id"], {})
             with st.form(f"hm_ed_form_{league_code}"):
                 ec1, ec2 = st.columns(2)
-                efa = ec1.text_input("Red Corner", value=ef["fighter_a"]).strip()
-                efb = ec2.text_input("Blue Corner", value=ef["fighter_b"]).strip()
+                efa = ec1.text_input("Red Corner Boxer", value=ef["fighter_a"]).strip()
+                efb = ec2.text_input("Blue Corner Boxer", value=ef["fighter_b"]).strip()
+                eb1, eb2 = st.columns(2)
+                rbio = eb1.text_input("🟥 Red Record / Nickname (Optional)", value=f_meta.get("rbio", ""), placeholder="e.g. 6-1-0 • 'The Essex Express'").strip()[:60]
+                bbio = eb2.text_input("🟦 Blue Record / Nickname (Optional)", value=f_meta.get("bbio", ""), placeholder="e.g. 4-0-0 • 'Relentless'").strip()[:60]
+                ei1, ei2 = st.columns(2)
+                rig = ei1.text_input("🟥 Red Instagram Handle (Optional)", value=f_meta.get("rig", ""), placeholder="e.g. @tommymiller_box").strip()[:40]
+                big = ei2.text_input("🟦 Blue Instagram Handle (Optional)", value=f_meta.get("big", ""), placeholder="e.g. @billycarter_abc").strip()[:40]
+                etix = st.text_input("🎟️ Buy Tickets / Support Fighter Link (Optional)", value=f_meta.get("tix", ""), placeholder="e.g. https://eventbrite.co.uk...").strip()[:160]
                 ewc = st.text_input("Weight / Rounds", value=clean_w_cur).strip()
                 ebs = st.text_input("🤝 Bout Sponsor (Optional)", value=cur_bspon, placeholder="e.g. Sponsored by Crown Pub").strip()
                 elt = st.text_input("Bell Time (ISO UTC — controls bout order)", value=str(ef.get("lock_time") or "")).strip()
                 sv_b, dl_b = st.columns(2)
-                if sv_b.form_submit_button("💾 Save Bout Changes", type="primary", use_container_width=True) and supabase:
+                if sv_b.form_submit_button("💾 Save Bout & Fighter Profile", type="primary", use_container_width=True) and supabase:
                     parts_w = (["[2X]"] if cur_me else []) + ([ewc] if ewc else []) + ([f"[SPON:{ebs}]"] if ebs else [])
                     supabase.table("fights").update({"fighter_a": efa, "fighter_b": efb, "weight_class": " ".join(parts_w).strip(), "lock_time": elt}).eq("id", ef["id"]).execute()
-                    clear_db_cache()
+                    show_st.setdefault("fighters", {})[ef["id"]] = {"rbio": rbio, "bbio": bbio, "rig": rig, "big": big, "tix": etix}
+                    save_show_state(league_code, all_leagues, show_st)
                     st.rerun()
                 if dl_b.form_submit_button("🗑️ Delete Bout", use_container_width=True) and supabase:
                     supabase.table("picks").delete().eq("fight_id", ef["id"]).execute()
@@ -890,7 +899,11 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
                 b_lbl = "MAIN EVENT" if is_double_points_fight(sel_b) else f"BOUT {b_idx_sel + 1}"
                 w_clean, _ = extract_bout_sponsor(sel_b.get("weight_class"))
                 w_clean = re.sub(r"\[2X\]", "", w_clean, flags=re.I).strip()
-                bx_png = build_boxer_promo_png_bytes(league_code, b_lbl, f_nm, o_nm, "RED" if is_r else "BLUE", w_clean, card_lnk, logo_b64, spon)
+                f_prof = (show_st.get("fighters") or {}).get(sel_b["id"], {})
+                f_bio = f_prof.get("rbio", "") if is_r else f_prof.get("bbio", "")
+                f_ig = f_prof.get("rig", "") if is_r else f_prof.get("big", "")
+                bx_png = build_boxer_promo_png_bytes(league_code, b_lbl, f_nm, o_nm, "RED" if is_r else "BLUE", w_clean, card_lnk, logo_b64, spon, f_bio, f_ig)
+
                 st.download_button(f"📲 Download {f_nm} Promo Card (.png)", bx_png, f"{re.sub(r'[^a-z0-9]', '', f_nm.lower()) or 'boxer'}-fight-night.png", "image/png", use_container_width=True)
 
             fotn_map = show_st.get("fotn") or {}
