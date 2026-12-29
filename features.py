@@ -607,7 +607,7 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                         att_note = f"\n📎 Attached Bout Sheet File: {bs_fname}" if bs_fname else ""
                         send_admin_alert_email(f"🥊 Show Running Order Request: {c_org}", f"Show/Gym: {c_org}\nType: {v_type}\nCoach/Promoter: {c_name}\nEmail: {c_email}\nDate: {c_date}\nVenue/Doors: {c_prize}\nSponsor: {c_spon}\nOptions: {full_note}{att_note}\n\nRunning Order / Bouts:\n{c_note}", extra_attachment=bs_att)
                         send_admin_alert_email(
-                            f"🥊 We've Received Your {c_org} Show Programme Request!",
+                            f"🔔 We've Received Your {c_org} Show Programme Request!",
                             f"Hi {c_name},\n\nThanks for requesting a Final Bell Digital Fight Card & QR Running Order Pack for {c_org} ({v_type})!\n\nWe're setting up your mobile fight programme (with the Main Event pinned at the top, full bout order below, and your 1-tap Live Ringside Control link), A4 QR wall poster, and table cards now, and will email your full launch pack to you shortly.\n\nIf you have any late bout changes or extra sponsor logos, just reply directly to this email.\n\nFinal Bell Boxing\n{APP_SHARE_URL}",
                             to_override=c_email,
                         )
@@ -1301,7 +1301,7 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
             clear_db_cache()
             st.rerun()
         if ac2.button("📧 Send Test Email", use_container_width=True):
-            if send_admin_alert_email("🥊 Final Bell Test Email", f"Your Gmail SMTP alert system is working!\nApp URL: {APP_SHARE_URL}"):
+            if send_admin_alert_email("🔔 Final Bell Test Email", f"Your Gmail SMTP alert system is working!\nApp URL: {APP_SHARE_URL}"):
                 st.success("✅ Test email sent to your NOTIFY_EMAIL!")
             else:
                 st.error("⚠️ Failed — check NOTIFY_EMAIL & GMAIL_APP_PASSWORD in Secrets.")
