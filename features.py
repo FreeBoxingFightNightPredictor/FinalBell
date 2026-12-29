@@ -1197,13 +1197,24 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
                         clear_db_cache()
                         join_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'card', 'league': new_lg_code})}"
                         magic_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'league': new_lg_code, 'host': new_host_u, 'key': new_host_pin})}"
+                        bs_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'backstage', 'league': new_lg_code})}"
+                        cl_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'club', 'league': new_lg_code})}"
                         tv_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'tv', 'league': new_lg_code})}"
                         subj = f"🥊 Your {r_meta.get('org', new_lg_code)} Fight Night Running Order & QR Poster Pack is Ready!"
-                        email_body = f"Hi {req_name},\n\nYour Final Bell Digital Fight Card & QR Running Order for {r_meta.get('org', new_lg_code)} is LIVE!\n\n1. SPECTATOR RUNNING ORDER LINK (QR Code Link — Auto-Updates Live):\n{join_lnk}\n\n2. COACH / HOST LIVE CONTROL LINK (Grade Bouts, Edit Card & Live Banner):\n{magic_lnk}\n\n3. VENUE TV SCREEN:\n{tv_lnk}\n\nYour A4 QR Poster PDF is attached.\nFinal Bell Boxing"
+                        email_body = (
+                            f"Hi {req_name},\n\n"
+                            f"Your Final Bell Digital Fight Card & QR Running Order Pack for {r_meta.get('org', new_lg_code)} is LIVE!\n\n"
+                            f"1. SPECTATOR QR RUNNING ORDER LINK (Print/Display QR — Auto-Updates Live):\n{join_lnk}\n\n"
+                            f"2. 1-TAP RINGSIDE HOST CONTROL LINK (Flash 'IN RING NOW', Grade Bouts, Weigh-Ins, Boxer Promo Cards & Sponsors):\n{magic_lnk}\n\n"
+                            f"3. CHANGING-ROOM / BACKSTAGE MONITOR (In Ring Now / Gloving Up / Warming Up):\n{bs_lnk}\n\n"
+                            f"4. VENUE BIG-SCREEN TV LEADERBOARD:\n{tv_lnk}\n\n"
+                            f"5. PERMANENT CLUB SEASON RECORD & RESULTS ARCHIVE:\n{cl_lnk}\n\n"
+                            f"Your print-ready A4 QR Wall Poster (.pdf) is attached to this email, and you can also download your Bar Table Card (.png) and Boxer 'Fighting Tonight' Promo Graphics inside your Host Control link.\n\n"
+                            f"Have a great show!\nFinal Bell Boxing"
+                        )
                         pdf_out = build_qr_flyer_pdf_bytes(new_lg_code, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon, r_slogo)
                         tent_out = build_table_tent_png_bytes(new_lg_code, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon)
                         st.session_state["prm_built_pack"] = {"code": new_lg_code, "email": req_email, "emailed": False, "subj": subj, "body": email_body, "join_link": join_lnk, "magic_link": magic_lnk, "tv_link": tv_lnk, "pdf": pdf_out, "tent": tent_out}
-                        st.rerun()
                 if b_del.form_submit_button("🗑️ Dismiss Request", use_container_width=True) and supabase:
                     supabase.table("leagues").delete().eq("league_name", sel_req).execute()
                     clear_db_cache()
