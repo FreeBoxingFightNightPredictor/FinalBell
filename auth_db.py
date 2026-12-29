@@ -46,7 +46,7 @@ def send_admin_alert_email(subject, body, to_override="", pdf_bytes=None, pdf_fi
     try:
         msg = EmailMessage()
         msg["Subject"] = subject
-        msg["From"] = f"Final Bell Predictor <{sender}>"
+        msg["From"] = f"Final Bell Ringside <{sender}>"
         msg["To"] = recipient
         msg.set_content(body)
         if pdf_bytes:
