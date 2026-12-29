@@ -299,7 +299,7 @@ def render_promoter_info_page(all_leagues):
         f"<div style='font-size:10.5px;font-weight:900;color:#e5c158;letter-spacing:1.4px;text-transform:uppercase;'>🏟️ FOR UK BOXING GYMS, AMATEUR CLUBS &amp; WHITE-COLLAR PROMOTERS</div>"
         f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:36px;letter-spacing:2.5px;color:#fff;line-height:1.05;margin-top:4px;'>COMPLETE FIGHT NIGHT IN A BOX</div>"
         f"<div style='font-size:13px;color:#cbd5e1;max-width:680px;margin:8px auto 0 auto;line-height:1.45;'>"
-        f"Ditch expensive paper programmes that go out of date the second a bout changes. Give spectators a <strong>live mobile running order</strong>, give coaches a <strong>changing-room screen</strong>, and turn <strong>bout sponsors &amp; boxer promo graphics</strong> into extra show revenue."
+        f"Ditch expensive paper programmes that go out of date the second a bout changes. Give spectators a <strong>live mobile running order</strong>, give corners a <strong>live bout queue</strong>, and turn <strong>bout sponsors &amp; boxer promo graphics</strong> into extra show revenue."
         f"</div></div>",
         unsafe_allow_html=True,
     )
@@ -326,8 +326,8 @@ def render_promoter_info_page(all_leagues):
             "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Spectators vote <em>Back Red / Back Blue</em>, tap to cheer their gym's boxers, and cast a live vote for <strong>🏆 Crowd Fight of the Night</strong> ready for your trophy presentation.</div>"
             "</div>"
             "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Changing-Room Screen &amp; Weigh-In Checklist</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Open your live <strong>Changing-Room Monitor</strong> on any phone or tablet to show <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
+            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Coach &amp; Corner Live Queue + Weigh-In Checklist</div>"
+            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Coaches open the live <strong>Corner Queue</strong> on any phone to see <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
             "</div>"
             "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
             "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🖨️ 4. Print-Ready A4 Posters &amp; Bar Table Cards</div>"
@@ -573,9 +573,13 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                 c_prize = c6.text_input("Venue / Doors Time (Optional)", placeholder="e.g. Doors 6:30pm • First Bell 7:30pm").strip()
                 c_date = ev_dt_val.strftime("%a %d %b %Y")
                 st.markdown(
-                    "<div style='background:#121622;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:8px 11px;margin:4px 0 8px 0;font-size:11.5px;color:#e2e8f0;'>"
-                    "<strong style='color:#e5c158;'>✅ All Included Free in Your Show Pack:</strong><br/>"
-                    "📱 Mobile QR Running Order • 🖨️ A4 QR Wall Poster & Table Cards • 🎛️ Live Ringside Host Control • 🤝 Sponsor Banner Rotation"
+                    "<div style='background:#121622;border:1.5px solid rgba(212,175,55,0.5);border-radius:10px;padding:9px 12px;margin:4px 0 8px 0;font-size:11.5px;color:#e2e8f0;line-height:1.45;'>"
+                    "<strong style='color:#e5c158;'>🎁 What You Will Receive in Your Free Launch Pack:</strong><br/>"
+                    "📱 <strong>Live Mobile QR Running Order</strong> (Main Event pinned #1, live results &amp; crowd voting)<br/>"
+                    "🎛️ <strong>1-Tap Ringside Host Control Link</strong> (flash <em>IN RING NOW</em>, weigh-in checklist &amp; instant results)<br/>"
+                    "🖨️ <strong>Print-Ready A4 QR Poster (.pdf) &amp; Bar Table Card (.png)</strong> with your club &amp; sponsor logos<br/>"
+                    "📸 <strong>Boxer 'Fighting Tonight' Promo Cards (.png)</strong> + <strong>Post-Show Results Graphic</strong><br/>"
+                    "🎽 <strong>Coach &amp; Corner Live Queue</strong>, <strong>Venue Big-Screen TV</strong> &amp; <strong>Club Season Archive</strong>"
                     "</div>",
                     unsafe_allow_html=True,
                 )
