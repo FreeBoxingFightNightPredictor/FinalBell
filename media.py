@@ -477,7 +477,7 @@ def build_show_recap_png_bytes(league_name, bouts, fotn_winner="", logo_b64="", 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
-def build_boxer_promo_png_bytes(league_name, bout_label, fighter_name, opponent_name, corner_side, meta_txt, card_url, logo_b64="", spon_txt=""):
+def build_boxer_promo_png_bytes(league_name, bout_label, fighter_name, opponent_name, corner_side, meta_txt, card_url, logo_b64="", spon_txt="", fighter_bio="", fighter_ig=""):
     W, H = 1080, 1080
     img = Image.new("RGB", (W, H), (10, 13, 20))
     d = ImageDraw.Draw(img)
@@ -489,10 +489,10 @@ def build_boxer_promo_png_bytes(league_name, bout_label, fighter_name, opponent_
 
     f_club = _load_font(34, bold=True)
     f_tag = _load_font(22, bold=True)
-    f_hero = _load_font(54, bold=True)
-    f_vs = _load_font(30, bold=True)
-    f_opp = _load_font(38, bold=True)
-    f_meta = _load_font(24, bold=True)
+    f_hero = _load_font(52, bold=True)
+    f_vs = _load_font(28, bold=True)
+    f_opp = _load_font(36, bold=True)
+    f_meta = _load_font(23, bold=True)
     f_sm = _load_font(20, bold=True)
 
     use_logo = logo_b64 or get_default_brand_logo_b64()
@@ -507,24 +507,33 @@ def build_boxer_promo_png_bytes(league_name, bout_label, fighter_name, opponent_
     d.text((190, 108), f"FIGHTING TONIGHT • {bout_label}", fill=(255, 255, 255), font=f_tag)
 
     corner_lbl = "🟥 RED CORNER" if is_red else "🟦 BLUE CORNER"
-    d.text((64, 255), corner_lbl, fill=(248, 113, 113) if is_red else (96, 165, 250), font=f_tag)
-    d.text((64, 305), str(fighter_name)[:24].upper(), fill=(255, 255, 255), font=f_hero)
-    d.text((64, 395), "VERSUS", fill=(229, 193, 88), font=f_vs)
-    d.text((64, 450), str(opponent_name)[:28], fill=(203, 213, 225), font=f_opp)
+    if fighter_ig:
+        ig_clean = "@" + str(fighter_ig).lstrip("@").strip()
+        corner_lbl += f"  •  {ig_clean}"
+    d.text((64, 242), corner_lbl[:46], fill=(248, 113, 113) if is_red else (96, 165, 250), font=f_tag)
+    d.text((64, 286), str(fighter_name)[:24].upper(), fill=(255, 255, 255), font=f_hero)
+
+    y_cur = 356
+    if fighter_bio:
+        d.text((64, y_cur), str(fighter_bio)[:46], fill=(253, 230, 138), font=f_meta)
+        y_cur += 42
+
+    d.text((64, y_cur + 6), "VERSUS", fill=(229, 193, 88), font=f_vs)
+    d.text((64, y_cur + 52), str(opponent_name)[:28], fill=(203, 213, 225), font=f_opp)
 
     if meta_txt:
-        d.rounded_rectangle([60, 535, W - 60, 595], radius=12, fill=(18, 23, 36), outline=(51, 65, 85), width=2)
-        d.text((82, 552), str(meta_txt)[:48], fill=(253, 230, 138), font=f_meta)
+        d.rounded_rectangle([60, 545, W - 60, 603], radius=12, fill=(18, 23, 36), outline=(51, 65, 85), width=2)
+        d.text((82, 561), str(meta_txt)[:48], fill=(253, 230, 138), font=f_meta)
 
     qr_bytes = generate_qr_png_bytes(card_url, use_logo)
-    qr_im = Image.open(io.BytesIO(qr_bytes)).convert("RGB").resize((250, 250), Image.NEAREST)
-    d.rounded_rectangle([60, 640, 334, 914], radius=16, fill=(255, 255, 255), outline=(212, 175, 55), width=3)
-    img.paste(qr_im, (72, 652))
+    qr_im = Image.open(io.BytesIO(qr_bytes)).convert("RGB").resize((245, 245), Image.NEAREST)
+    d.rounded_rectangle([60, 645, 329, 914], radius=16, fill=(255, 255, 255), outline=(212, 175, 55), width=3)
+    img.paste(qr_im, (72, 657))
 
-    d.text((368, 675), "SCAN FOR LIVE RUNNING ORDER", fill=(229, 193, 88), font=f_vs)
-    d.text((368, 725), "• Vote Back Red / Back Blue live", fill=(226, 232, 240), font=f_meta)
-    d.text((368, 765), "• Tap to cheer & see instant results", fill=(226, 232, 240), font=f_meta)
-    d.text((368, 805), "• Vote Crowd Fight of the Night", fill=(226, 232, 240), font=f_meta)
+    d.text((364, 675), "SCAN FOR LIVE RUNNING ORDER", fill=(229, 193, 88), font=f_vs)
+    d.text((364, 725), "• Vote Back Red / Back Blue live", fill=(226, 232, 240), font=f_meta)
+    d.text((364, 765), "• Tap to cheer & see instant results", fill=(226, 232, 240), font=f_meta)
+    d.text((364, 805), "• Get tickets & vote Fight of the Night", fill=(226, 232, 240), font=f_meta)
 
     if spon_txt:
         d.text((60, 975), f"🤝 OFFICIAL SPONSOR: {spon_txt[:48]}", fill=(229, 193, 88), font=f_sm)
