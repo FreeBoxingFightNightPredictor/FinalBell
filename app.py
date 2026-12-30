@@ -716,25 +716,26 @@ active_mode = st.segmented_control(
 ) or "🏟️ Shows"
 
 if active_mode == "🏟️ Shows":
-    render_promoter_info_page(all_leagues)
-    st.divider()
-    st.markdown("### 🎛️ Already Have a Show Pack? Log In to Ringside Control")
     if is_logged_in and active_league != "GLOBAL" and all_leagues.get(active_league, {}).get("creator_username", "").lower() == active_user.lower():
         render_host_league_manager(active_league, active_user, all_fights, all_leagues, all_picks)
+        st.divider()
     else:
-        with st.form("club_host_quick_login"):
-            hc1, hc2, hc3 = st.columns(3)
-            h_lg = hc1.text_input("Show / Club Code", placeholder="e.g. WITHAMABC").strip().upper()
-            h_u = hc2.text_input("Host Nickname", placeholder="e.g. CoachDave").strip()
-            h_p = hc3.text_input("Host PIN", type="password").strip()
-            if st.form_submit_button("🔓 Open Ringside Host Control", type="primary", use_container_width=True):
-                lo = all_leagues.get(h_lg) if not is_system_league(h_lg) else None
-                _, saved_pins = find_existing_nickname(h_u, all_picks, all_leagues)
-                if not lo or lo.get("creator_username", "").lower() != h_u.lower() or not check_pw(h_p, saved_pins):
-                    st.error("🔒 Could not verify Show Code, Host Nickname, or PIN.")
-                else:
-                    st.session_state["active_user"], st.session_state["active_pw"], st.session_state["active_league"], st.session_state["active_invite"], st.session_state["profile_confirmed"] = h_u, h_p, h_lg, lo.get("invite_code", ""), True
-                    st.rerun()
+        with st.expander("🎛️ Already Have a Show Pack? Log In to Ringside Control", expanded=True):
+            with st.form("club_host_quick_login"):
+                hc1, hc2, hc3 = st.columns(3)
+                h_lg = hc1.text_input("Show / Club Code", placeholder="e.g. WITHAMABC").strip().upper()
+                h_u = hc2.text_input("Host Nickname", placeholder="e.g. CoachDave").strip()
+                h_p = hc3.text_input("Host PIN", type="password").strip()
+                if st.form_submit_button("🔓 Open Ringside Host Control", type="primary", use_container_width=True):
+                    lo = all_leagues.get(h_lg) if not is_system_league(h_lg) else None
+                    _, saved_pins = find_existing_nickname(h_u, all_picks, all_leagues)
+                    if not lo or lo.get("creator_username", "").lower() != h_u.lower() or not check_pw(h_p, saved_pins):
+                        st.error("🔒 Could not verify Show Code, Host Nickname, or PIN.")
+                    else:
+                        st.session_state["active_user"], st.session_state["active_pw"], st.session_state["active_league"], st.session_state["active_invite"], st.session_state["profile_confirmed"] = h_u, h_p, h_lg, lo.get("invite_code", ""), True
+                        st.rerun()
+
+    render_promoter_info_page(all_leagues)
 
 elif active_mode == "🥊 Fighters":
     render_matchmaking_board(all_leagues)
