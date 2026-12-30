@@ -713,15 +713,33 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
     open_key = f"open_concierge_{key_prefix}"
     is_open = st.session_state.get(open_key, not show_banner)
 
-    if show_banner:
-        st.markdown(
-            "<div style='background:linear-gradient(90deg,#121622 0%,#26180d 100%);border:1.5px solid rgba(212,175,55,0.6);border-radius:14px 14px 0 0;border-bottom:none;padding:11px 14px 8px 14px;margin-top:6px;'>"
-            "<div style='font-size:10px;font-weight:900;color:#e5c158;letter-spacing:0.6px;'>🏟️ FOR BOXING GYMS, AMATEUR CLUBS & SHOW PROMOTERS</div>"
-            "<div style='font-size:15px;font-weight:900;color:#fff;margin-top:2px;'>Get a Free QR Fight Night Running Order & Poster Pack</div>"
-            "<div style='font-size:11.5px;color:#cbd5e1;margin-top:2px;'>Main Event pinned at the top • Live ringside results • A4 QR posters & table cards • Sponsor banners</div>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
+                    r_parts = [p.strip() for p in b["red"].split("•", 1)]
+                    b_parts = [p.strip() for p in b["blue"].split("•", 1)]
+                    r_name, r_club = r_parts[0], (r_parts[1] if len(r_parts) > 1 else "")
+                    b_name, b_club = b_parts[0], (b_parts[1] if len(b_parts) > 1 else "")
+                    r_club_h = f"<div style='font-size:10px;color:#fca5a5;font-weight:700;margin-top:2px;'>🏟️ {r_club}</div>" if r_club else ""
+                    b_club_h = f"<div style='font-size:10px;color:#93c5fd;font-weight:700;margin-top:2px;'>🏟️ {b_club}</div>" if b_club else ""
+
+                    card_bg = "linear-gradient(135deg,#1a140a 0%,#0f131d 65%)" if b["is_me"] else "#0f131d"
+                    card_bd = "1.5px solid rgba(212,175,55,0.65)" if b["is_me"] else "1px solid #1e2536"
+
+                    st.markdown(
+                        f"<div style='background:#090c12;border-left:1.5px solid rgba(212,175,55,0.6);border-right:1.5px solid rgba(212,175,55,0.6);padding:6px 12px;'>"
+                        f"<div style='background:{card_bg};border:{card_bd};border-radius:12px;padding:10px 11px;'>"
+                        f"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;'>{role_h}"
+                        f"<span style='background:{b['st_bg']};color:{b['st_fg']};border:1px solid {b['st_bd']};border-radius:6px;padding:2px 8px;font-size:9.5px;font-weight:800;'>{b['st_txt']}</span></div>"
+                        f"<div style='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;'>"
+                        f"<div style='background:linear-gradient(90deg,rgba(220,38,38,0.22) 0%,rgba(220,38,38,0.06) 100%);border-left:3.5px solid #ef4444;border-radius:8px;padding:7px 9px;'>"
+                        f"<div style='font-size:8.5px;color:#f87171;font-weight:900;letter-spacing:0.5px;'>🟥 RED CORNER</div>"
+                        f"<div style='font-size:13.5px;font-weight:900;color:#fff;line-height:1.15;margin-top:2px;'>{r_name}</div>{r_club_h}</div>"
+                        f"<div style='background:#161b26;border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:4px 7px;font-size:10px;font-weight:900;color:#e5c158;'>VS</div>"
+                        f"<div style='background:linear-gradient(270deg,rgba(37,99,235,0.22) 0%,rgba(37,99,235,0.06) 100%);border-right:3.5px solid #3b82f6;border-radius:8px;padding:7px 9px;text-align:right;'>"
+                        f"<div style='font-size:8.5px;color:#60a5fa;font-weight:900;letter-spacing:0.5px;'>BLUE CORNER 🟦</div>"
+                        f"<div style='font-size:13.5px;font-weight:900;color:#fff;line-height:1.15;margin-top:2px;'>{b_name}</div>{b_club_h}</div>"
+                        f"</div><div style='font-size:10.5px;color:#94a3b8;text-align:center;margin-top:6px;font-weight:600;'>⚖️ {b['meta']}</div>"
+                        f"{crowd_html}</div></div>",
+                        unsafe_allow_html=True,
+                    )
         b_col1, b_col2 = st.columns([1.4, 1])
         btn_lbl = "✖ Close Request Form" if is_open else "📋 Request Free QR Pack"
         if b_col1.button(btn_lbl, key=f"tog_conc_{key_prefix}", type="primary" if not is_open else "secondary", use_container_width=True):
