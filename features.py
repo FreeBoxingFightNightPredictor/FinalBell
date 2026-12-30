@@ -37,7 +37,7 @@ def _get_secret(key, default=""):
     except Exception:
         return str(os.environ.get(key, default)).strip()
 
-APP_SHARE_URL = _get_secret("APP_SHARE_URL", "https://streamlit.app").rstrip("/")
+APP_SHARE_URL = _get_secret("APP_SHARE_URL", "https://finalbell.streamlit.app/").rstrip("/")
 TIP_JAR_URL = _get_secret("TIP_JAR_URL", "https://ko-fi.com")
 TIP_PROMOTER_URL = _get_secret("TIP_PROMOTER_URL", TIP_JAR_URL)
 AMAZON_TITLE = _get_secret("AMAZON_TITLE", "🥊 Train Like a Pro — Top Rated Boxing Gear")
