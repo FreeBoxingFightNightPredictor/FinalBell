@@ -315,7 +315,7 @@ def build_table_tent_png_bytes(league_name, invite_code, join_url, prize_note=""
         d.rounded_rectangle([60, 1065, W - 60, 1165], radius=14, fill=(26, 21, 13), outline=(180, 140, 45), width=2)
         d.text((95, 1100), f"🤝 SPONSOR: {spon_txt[:42]}", fill=(243, 217, 139), font=f_body)
     else:
-        d.text((130, 1105), "Running a show? Get this FREE: uk-boxing-predictor.streamlit.app/?view=info", fill=(229, 193, 88), font=_load_font(18, bold=True))
+        d.text((130, 1105), "Running a show? Get this FREE: https://finalbell.streamlit.app/?view=info", fill=(229, 193, 88), font=_load_font(18, bold=True))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -409,7 +409,7 @@ def build_qr_flyer_pdf_bytes(league_name, invite_code, join_url, prize_note="", 
     else:
         c.setFillColor(colors.HexColor("#e5c158"))
         c.setFont("Helvetica-Bold", 10.5)
-        c.drawCentredString(W / 2, 54, "Running a show? Get this live QR programme FREE → uk-boxing-predictor.streamlit.app/?view=info")
+        c.drawCentredString(W / 2, 54, "Running a show? Get this live QR programme FREE → https://finalbell.streamlit.app/?view=info")
 
     c.showPage()
     c.save()
@@ -473,7 +473,7 @@ def build_show_recap_png_bytes(league_name, bouts, fotn_winner="", logo_b64="", 
         sp = sponsors[0]
         d.text((44, H - 56), f"🤝 OFFICIAL SPONSOR: {(sp.get('text') or league_name)[:56]}", fill=(229, 193, 88), font=f_sm)
     else:
-        d.text((44, H - 56), "Powered by Final Bell • uk-boxing-predictor.streamlit.app", fill=(148, 163, 184), font=f_sm)
+        d.text((44, H - 56), "Powered by Final Bell • https://finalbell.streamlit.app", fill=(148, 163, 184), font=f_sm)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -538,7 +538,7 @@ def build_boxer_promo_png_bytes(league_name, bout_label, fighter_name, opponent_
 
     if spon_txt:
         d.text((60, 955), f"🤝 OFFICIAL SPONSOR: {spon_txt[:48]}", fill=(229, 193, 88), font=f_sm)
-    d.text((60, 1002), "Running a show? Get this live QR programme FREE → uk-boxing-predictor.streamlit.app/?view=info", fill=(148, 163, 184), font=_load_font(18, bold=True))
+    d.text((60, 1002), "Running a show? Get this live QR programme FREE → finalbell.streamlit.app/?view=info", fill=(148, 163, 184), font=_load_font(18, bold=True))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -745,7 +745,7 @@ def build_main_event_poster_png_bytes(show_title, main_red, main_blue, show_date
 
     if spon_txt:
         d.text((60, 945), f"🤝 OFFICIAL SHOW SPONSOR: {spon_txt[:46]}", fill=(229, 193, 88), font=f_sm)
-    d.text((60, 995), "Running a show? Get this live QR programme FREE → uk-boxing-predictor.streamlit.app/?view=info", fill=(148, 163, 184), font=_load_font(18, bold=True))
+    d.text((60, 995), "Running a show? Get this live QR programme FREE → finalbell.streamlit.app/?view=info", fill=(148, 163, 184), font=_load_font(18, bold=True))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
