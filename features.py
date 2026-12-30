@@ -608,17 +608,6 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     render_social_share_grid(slip_txt, share_u)
 def render_promoter_info_page(all_leagues):
-    logo_b64 = get_default_brand_logo_b64()
-    st.markdown(
-        f"<div style='background:linear-gradient(135deg,#0b0e14 0%,#26180d 55%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:18px 16px;margin-bottom:12px;text-align:center;'>"
-        f"<img src='data:image/png;base64,{logo_b64}' style='width:62px;height:62px;border-radius:14px;border:2px solid #d4af37;margin-bottom:8px;'/>"
-        f"<div style='font-size:10.5px;font-weight:900;color:#e5c158;letter-spacing:1.4px;text-transform:uppercase;'>🏟️ FOR UK BOXING GYMS, AMATEUR CLUBS &amp; WHITE-COLLAR PROMOTERS</div>"
-        f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:36px;letter-spacing:2.5px;color:#fff;line-height:1.05;margin-top:4px;'>COMPLETE FIGHT NIGHT IN A BOX</div>"
-        f"<div style='font-size:13px;color:#cbd5e1;max-width:680px;margin:8px auto 0 auto;line-height:1.45;'>"
-        f"Ditch expensive paper programmes that go out of date the second a bout changes. Give spectators a <strong>live mobile running order</strong>, give corners a <strong>live bout queue</strong>, and turn <strong>bout sponsors &amp; boxer promo graphics</strong> into extra show revenue."
-        f"</div></div>",
-        unsafe_allow_html=True,
-    )
     info_url = f"{APP_SHARE_URL.rstrip('/')}/?view=info"
     flyer_pdf = build_club_info_flyer_pdf_bytes(info_url)
     st.download_button(
