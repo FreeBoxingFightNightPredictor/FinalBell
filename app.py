@@ -35,8 +35,8 @@ from features import (
     render_footer, generate_podium_recap_png_bytes, render_unpicked_reminder_box,
     render_ringside_corner, render_local_invite_kit, build_share_slip_text,
     show_confirmation_modal, render_concierge_setup_box, render_promoter_info_page,
-    render_matchmaking_board, render_host_league_manager, render_full_admin_panel,
-    unpack_show_state, save_show_state, extract_bout_sponsor,
+    render_matchmaking_board, render_fighter_profile_page, render_host_league_manager,
+    render_full_admin_panel, unpack_show_state, save_show_state, extract_bout_sponsor,
 )
 
 st.set_page_config(page_title="Final Bell • Boxing Fight Night Programme & Predictor", page_icon="🔔", layout="wide")
@@ -459,6 +459,11 @@ if qp_view == "matchmaking":
         st.query_params.clear()
         st.rerun()
     render_matchmaking_board(all_leagues)
+    render_footer()
+    st.stop()
+
+if qp_view == "fighter":
+    render_fighter_profile_page(all_leagues)
     render_footer()
     st.stop()
 
