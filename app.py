@@ -784,7 +784,6 @@ else:
         lg_prize, lg_logo, lg_spon, lg_slogo, lg_ex, lg_hof = unpack_league_branding(lg_info.get("prize_note", ""))
 
         if active_league == "GLOBAL":
-            render_concierge_setup_box(all_leagues, key_prefix="card_top", show_banner=True)
             st.caption(f"🌍 **Main Pro Card** • {'Player: **' + active_user + '**' if is_logged_in else 'Tap winners below (No login needed to browse)'}")
         else:
             st.caption(f"🏠 **League: {active_league}** • {'Player: **' + active_user + '**' if is_logged_in else 'Invited Guest — Tap picks below!'}")
@@ -1169,7 +1168,6 @@ else:
             render_host_league_manager(active_league, active_user, all_fights, all_leagues, all_picks)
             st.divider()
 
-        render_concierge_setup_box(all_leagues, key_prefix="host_top", show_banner=True)
 
         h_mode = st.segmented_control("Action:", ["🏠 Join League", "➕ Create Free League", "🔐 Admin"], default="🏠 Join League") or "🏠 Join League"
         if h_mode.startswith("🏠"):
