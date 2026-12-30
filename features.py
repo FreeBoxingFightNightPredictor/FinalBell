@@ -1129,10 +1129,11 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
         unsafe_allow_html=True,
     )
 
+    mm_items = _load_mm_listings(all_leagues)
     adm_tabs = [
         "🏁 Grade", "➕ Add Fight", "📦 Bulk Paste", "🌐 Auto-Sync",
         "🔥 2X & Edit", "⏰ Delay Shift", f"🏟️ Packs ({len(prm_reqs)})",
-        "🏢 Leagues", "👥 Players", "📊 Audit & CSV",
+        f"🥊 Matchmaking ({len(mm_items)})", "🏢 Leagues", "👥 Players", "📊 Audit & CSV",
     ]
     adm_sec = st.pills("Admin Tool:", adm_tabs, default=adm_tabs[6] if prm_reqs else adm_tabs[0], key="adm_sec_nav", label_visibility="collapsed") or adm_tabs[0]
     uk_now = datetime.now(ZoneInfo("Europe/London"))
@@ -1418,6 +1419,41 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
                     st.rerun()
         elif "prm_built_pack" not in st.session_state:
             st.info("No pending Show Programme requests right now.")
+    elif adm_sec.startswith("🥊 Matchmaking"):
+        st.caption(f"Manage all **{len(mm_items)}** active Fight-Ready Boxers & Open Show Slots on the UK Matchmaking Board.")
+        if mm_items:
+            sel_mm_adm = st.selectbox(
+                "Select Listing to Edit or Remove:",
+                mm_items,
+                format_func=lambda x: f"[{'🟢 BOXER' if x.get('kind')=='BOXER' else '📢 SHOW'}] {x.get('name')} • {x.get('weight')} ({x.get('org')})",
+                key="adm_mm_sel",
+            )
+            with st.form("adm_mm_edit_form"):
+                mc1, mc2 = st.columns(2)
+                m_nm = mc1.text_input("Boxer / Show Name", value=sel_mm_adm.get("name", "")).strip()
+                m_org = mc2.text_input("Gym / Club / Venue", value=sel_mm_adm.get("org", "")).strip()
+                mc3, mc4 = st.columns(2)
+                m_wt = mc3.text_input("Weight (kg / Division)", value=sel_mm_adm.get("weight", "")).strip()
+                m_exp = mc4.text_input("Experience / Date", value=sel_mm_adm.get("exp", "")).strip()
+                mc5, mc6 = st.columns(2)
+                m_cd = mc5.text_input("Ruleset / Code", value=sel_mm_adm.get("code", "")).strip()
+                m_rg = mc6.text_input("UK Region", value=sel_mm_adm.get("region", "")).strip()
+                m_ct = st.text_input("Contact (WhatsApp / @IG / Email)", value=sel_mm_adm.get("contact", "")).strip()
+                m_nt = st.text_input("Notes", value=sel_mm_adm.get("notes", "")).strip()
+                b_msv, b_mdl = st.columns(2)
+                if b_msv.form_submit_button("💾 Save Listing Changes", type="primary", use_container_width=True):
+                    for it in mm_items:
+                        if it.get("id") == sel_mm_adm.get("id"):
+                            it.update({"name": m_nm, "org": m_org, "weight": m_wt, "exp": m_exp, "code": m_cd, "region": m_rg, "contact": m_ct, "notes": m_nt})
+                    _save_mm_listings(mm_items)
+                    st.success("✅ Listing updated!")
+                    st.rerun()
+                if b_mdl.form_submit_button("🗑️ Delete / Mark Matched", use_container_width=True):
+                    _save_mm_listings([x for x in mm_items if x.get("id") != sel_mm_adm.get("id")])
+                    st.success("✅ Listing removed!")
+                    st.rerun()
+        else:
+            st.info("No active matchmaking listings right now.")
     elif adm_sec == "🏢 Leagues":
         priv_lgs = [k for k in sorted(all_leagues.keys()) if not is_system_league(k)]
         if priv_lgs:
