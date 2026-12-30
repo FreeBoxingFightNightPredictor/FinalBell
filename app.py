@@ -671,6 +671,11 @@ st.markdown(
     f"</div></div>",
     unsafe_allow_html=True,
 )
+
+top_q1, top_q2 = st.columns(2)
+top_q1.link_button("🥊 UK Matchmaking Board", f"{APP_SHARE_URL.rstrip('/')}/?view=matchmaking", use_container_width=True)
+top_q2.link_button("🏟️ Clubs & Promoters Info", f"{APP_SHARE_URL.rstrip('/')}/?view=info", use_container_width=True)
+
 if not is_logged_in:
     if st.button("🔓 Log In / Register", use_container_width=True):
         st.session_state["next_tab"] = "📋 Slip"
