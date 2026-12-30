@@ -701,20 +701,19 @@ st.markdown(
 # 3 Front-Page Modes + Discreet Admin Button on Far Right
 MAIN_MODES = ["🏟️ Shows", "🥊 Fighters", "🎯 Predictor"]
 if "next_tab" in st.session_state:
-    st.session_state["main_mode"] = "🎯 Predictor"
-    st.session_state["nav_tab"] = st.session_state.pop("next_tab")
+    st.session_state["top_mode_pills"] = "🎯 Predictor"
+    st.session_state["pred_sub_pills"] = st.session_state.pop("next_tab")
 if invited_lg:
-    st.session_state["main_mode"] = "🎯 Predictor"
-if "main_mode" not in st.session_state or st.session_state["main_mode"] not in MAIN_MODES:
-    st.session_state["main_mode"] = "🏟️ Shows"
+    st.session_state["top_mode_pills"] = "🎯 Predictor"
+if not st.session_state.get("top_mode_pills") or st.session_state.get("top_mode_pills") not in MAIN_MODES:
+    st.session_state["top_mode_pills"] = "🏟️ Shows"
 
-picked_mode = st.pills(
+active_mode = st.segmented_control(
     "Navigation:",
     MAIN_MODES,
-    default=st.session_state["main_mode"],
     key="top_mode_pills",
     label_visibility="collapsed",
-)
+) or "🏟️ Shows"
 if picked_mode and picked_mode != st.session_state["main_mode"]:
     st.session_state["main_mode"] = picked_mode
     st.rerun()
@@ -764,15 +763,14 @@ else:
             st.rerun()
 
     TABS = ["🥊 Card", "📋 Slip", "🏆 Table", "🏟️ Host"]
-    if "nav_tab" not in st.session_state or st.session_state["nav_tab"] not in TABS:
-        st.session_state["nav_tab"] = "🥊 Card"
-    picked_sub = st.pills(
+    if not st.session_state.get("pred_sub_pills") or st.session_state.get("pred_sub_pills") not in TABS:
+        st.session_state["pred_sub_pills"] = "🥊 Card"
+    current_tab = st.segmented_control(
         "Predictor Section:",
         TABS,
-        default=st.session_state["nav_tab"],
         key="pred_sub_pills",
         label_visibility="collapsed",
-    )
+    ) or "🥊 Card"
     if picked_sub and picked_sub != st.session_state["nav_tab"]:
         st.session_state["nav_tab"] = picked_sub
         st.rerun()
