@@ -20,7 +20,8 @@ from media import (
     get_default_brand_logo_b64, encode_logo_to_b64, pack_league_branding,
     unpack_league_branding, get_all_sponsors, generate_qr_png_bytes,
     build_qr_flyer_pdf_bytes, build_table_tent_png_bytes, build_show_recap_png_bytes,
-    build_boxer_promo_png_bytes, build_club_info_flyer_pdf_bytes, build_whatsapp_url,
+    build_boxer_promo_png_bytes, build_club_info_flyer_pdf_bytes,
+    build_launch_pack_zip_bytes, build_whatsapp_url,
     _load_font, _round_paste,
 )
 from auth_db import (
@@ -1420,32 +1421,34 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
     elif adm_sec.startswith("🏟️ Packs"):
         if "prm_built_pack" in st.session_state:
             vp = st.session_state["prm_built_pack"]
-            st.markdown(f"### 👀 Preview Show Running Order Pack — `{vp['code']}`")
+            st.markdown(f"### 👀 Preview Show Launch Pack — `{vp['code']}`")
             if vp.get("emailed"):
-                st.success(f"✅ Sent to **{vp['email']}** with A4 Show Poster PDF attached!")
+                st.success(f"✅ Branded HTML Launch Pack sent to **{vp['email']}** with A4 Show Poster PDF attached!")
 
             pv1, pv2 = st.columns(2)
             with pv1:
-                st.caption("🪧 Table / Bar Card Preview")
-                st.image(vp["tent"], use_container_width=True)
+                st.caption("🔥 Auto-Generated Main Event Poster")
+                st.image(vp.get("me_poster") or vp["tent"], use_container_width=True)
             with pv2:
-                st.caption("🔗 Links Included in Email")
-                st.text_input("Spectator Running Order Link (QR):", value=vp["join_link"], disabled=True, key="pv_jlnk")
-                st.text_input("1-Tap Coach / Host Control Link:", value=vp["magic_link"], disabled=True, key="pv_mlnk")
-                st.text_input("Venue TV Screen:", value=vp["tv_link"], disabled=True, key="pv_tvlnk")
+                st.caption("🔗 Links Included in HTML Email")
+                st.text_input("Spectator QR Running Order:", value=vp["join_link"], disabled=True, key="pv_jlnk")
+                st.text_input("1-Tap Ringside Host Control:", value=vp["magic_link"], disabled=True, key="pv_mlnk")
+                st.text_input("Coach & Corner Live Queue:", value=vp.get("bs_link", ""), disabled=True, key="pv_bslnk")
+                st.download_button("📦 Download Full Media Kit (.zip — 5 Assets)", vp["zip"], f"{vp['code'].lower()}-launch-pack.zip", "application/zip", type="primary", use_container_width=True)
                 d1, d2 = st.columns(2)
                 d1.download_button("🖨️ A4 Poster (.pdf)", vp["pdf"], f"{vp['code'].lower()}-poster.pdf", "application/pdf", use_container_width=True)
                 d2.download_button("🪧 Table Card (.png)", vp["tent"], f"{vp['code'].lower()}-table-card.png", "image/png", use_container_width=True)
+
             edit_subj = st.text_input("Email Subject:", value=vp["subj"], key="pv_esubj")
-            edit_body = st.text_area("Review / Edit Email Message Before Sending:", value=vp["body"], height=190, key="pv_ebody")
+            edit_body = st.text_area("Review / Edit Plain-Text Fallback:", value=vp["body"], height=150, key="pv_ebody")
             sb1, sb2, sb3 = st.columns([2, 1, 1])
-            if sb1.button(f"📧 Send Email Now ({vp['email']})", type="primary", use_container_width=True):
-                ok = send_admin_alert_email(edit_subj, edit_body, to_override=vp["email"], pdf_bytes=vp["pdf"], pdf_filename=f"{vp['code'].lower()}-poster.pdf") if "@" in vp["email"] else False
+            if sb1.button(f"📧 Send Branded HTML Email ({vp['email']})", type="primary", use_container_width=True):
+                ok = send_admin_alert_email(edit_subj, edit_body, to_override=vp["email"], pdf_bytes=vp["pdf"], pdf_filename=f"{vp['code'].lower()}-poster.pdf", html_body=vp.get("html_body", "")) if "@" in vp["email"] else False
                 if ok:
                     vp["emailed"] = True
                     st.rerun()
                 else:
-                    st.error("⚠️ Email failed — check `NOTIFY_EMAIL` & `GMAIL_APP_PASSWORD` in Secrets, or use the Mail App fallback button.")
+                    st.error("⚠️ Email failed — check NOTIFY_EMAIL & GMAIL_APP_PASSWORD in Secrets.")
             mailto_u = f"mailto:{urllib.parse.quote(vp['email'])}?subject={urllib.parse.quote(edit_subj)}&body={urllib.parse.quote(edit_body)}"
             sb2.link_button("✉️ Mail App", mailto_u, use_container_width=True)
             if sb3.button("✖ Close", use_container_width=True):
@@ -1512,74 +1515,61 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
 
                         supabase.table("leagues").delete().eq("league_name", sel_req).execute()
                         clear_db_cache()
+                            if club_rows:
+                                supabase.table("fights").insert(club_rows).execute()
+
+                        supabase.table("leagues").delete().eq("league_name", sel_req).execute()
+                        clear_db_cache()
                         join_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'card', 'league': new_lg_code})}"
                         magic_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'league': new_lg_code, 'host': new_host_u, 'key': new_host_pin})}"
                         bs_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'backstage', 'league': new_lg_code})}"
                         cl_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'club', 'league': new_lg_code})}"
                         tv_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'tv', 'league': new_lg_code})}"
-                        subj = f"🥊 Your {r_meta.get('org', new_lg_code)} Fight Night Running Order & QR Poster Pack is Ready!"
+                        org_disp = r_meta.get("org", new_lg_code)
+                        subj = f"🔔 Your {org_disp} Digital Fight Night Programme & Media Pack is Ready!"
                         email_body = (
-                            f"Hi {req_name},\n\n"
-                            f"Your Final Bell Digital Fight Card & QR Running Order Pack for {r_meta.get('org', new_lg_code)} is LIVE!\n\n"
-                            f"1. SPECTATOR QR RUNNING ORDER LINK (Print/Display QR — Auto-Updates Live):\n{join_lnk}\n\n"
-                            f"2. 1-TAP RINGSIDE HOST CONTROL LINK (Flash 'IN RING NOW', Grade Bouts, Weigh-Ins, Boxer Promo Cards & Sponsors):\n{magic_lnk}\n\n"
-                            f"3. CHANGING-ROOM / BACKSTAGE MONITOR (In Ring Now / Gloving Up / Warming Up):\n{bs_lnk}\n\n"
-                            f"4. VENUE BIG-SCREEN TV LEADERBOARD:\n{tv_lnk}\n\n"
-                            f"5. PERMANENT CLUB SEASON RECORD & RESULTS ARCHIVE:\n{cl_lnk}\n\n"
-                            f"Your print-ready A4 QR Wall Poster (.pdf) is attached to this email, and you can also download your Bar Table Card (.png) and Boxer 'Fighting Tonight' Promo Graphics inside your Host Control link.\n\n"
-                            f"Have a great show!\nFinal Bell Boxing"
+                            f"Hi {req_name},\n\nYour Final Bell Digital Fight Card & QR Running Order Pack for {org_disp} is LIVE!\n\n"
+                            f"1. SPECTATOR QR RUNNING ORDER: {join_lnk}\n"
+                            f"2. 1-TAP RINGSIDE HOST CONTROL: {magic_lnk}\n"
+                            f"3. COACH & CORNER LIVE QUEUE: {bs_lnk}\n"
+                            f"4. VENUE BIG-SCREEN TV: {tv_lnk}\n"
+                            f"5. CLUB SEASON ARCHIVE: {cl_lnk}\n\n"
+                            f"Your print-ready A4 QR Wall Poster (.pdf) is attached. Have a great show!\nFinal Bell Ringside"
                         )
-                        pdf_out = build_qr_flyer_pdf_bytes(new_lg_code, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon, r_slogo)
-                        tent_out = build_table_tent_png_bytes(new_lg_code, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon)
-                        st.session_state["prm_built_pack"] = {"code": new_lg_code, "email": req_email, "emailed": False, "subj": subj, "body": email_body, "join_link": join_lnk, "magic_link": magic_lnk, "tv_link": tv_lnk, "pdf": pdf_out, "tent": tent_out}
+                        html_email = f"""
+                        <div style="background:#0b0e14;color:#f8fafc;font-family:Arial,sans-serif;padding:24px;border-radius:14px;border:2px solid #d4af37;max-width:600px;margin:auto;">
+                          <div style="text-align:center;border-bottom:1px solid #263046;padding-bottom:14px;margin-bottom:16px;">
+                            <div style="font-size:11px;font-weight:bold;color:#e5c158;letter-spacing:1.5px;">🔔 FINAL BELL RINGSIDE</div>
+                            <h1 style="margin:6px 0 4px 0;font-size:24px;color:#ffffff;">{org_disp} IS LIVE!</h1>
+                            <div style="font-size:13px;color:#cbd5e1;">Hi {req_name}, your complete fight night running order &amp; ringside controls are ready.</div>
+                          </div>
+                          <div style="margin-bottom:14px;">
+                            <a href="{magic_lnk}" style="display:block;background:#d4af37;color:#0b0e14;text-decoration:none;font-weight:bold;text-align:center;padding:13px;border-radius:10px;font-size:15px;margin-bottom:10px;">🎛️ Open 1-Tap Ringside Host Control</a>
+                            <a href="{join_lnk}" style="display:block;background:#181f30;color:#e5c158;border:1px solid #d4af37;text-decoration:none;font-weight:bold;text-align:center;padding:11px;border-radius:10px;font-size:14px;margin-bottom:8px;">📱 View Live Spectator QR Running Order</a>
+                            <a href="{bs_lnk}" style="display:block;background:#181f30;color:#6ee7b7;border:1px solid #10b981;text-decoration:none;font-weight:bold;text-align:center;padding:11px;border-radius:10px;font-size:14px;margin-bottom:8px;">🎽 Open Coach &amp; Corner Live Queue</a>
+                            <a href="{tv_lnk}" style="display:block;background:#121622;color:#cbd5e1;border:1px solid #334155;text-decoration:none;font-weight:bold;text-align:center;padding:10px;border-radius:10px;font-size:13px;margin-bottom:8px;">📺 Venue Big-Screen TV Display</a>
+                            <a href="{cl_lnk}" style="display:block;background:#121622;color:#cbd5e1;border:1px solid #334155;text-decoration:none;font-weight:bold;text-align:center;padding:10px;border-radius:10px;font-size:13px;">🏛️ Permanent Club Season Archive</a>
+                          </div>
+                          <div style="background:#121622;border:1px solid #263046;border-radius:10px;padding:12px;font-size:12px;color:#cbd5e1;line-height:1.5;">
+                            <strong style="color:#e5c158;">⚡ Quick Ringside Tips:</strong><br/>
+                            • Print the attached <strong>A4 QR Wall Poster (.pdf)</strong> for your entrance doors &amp; bar.<br/>
+                            • Inside Host Control, tap <strong>🔴 Send to Ring</strong> during bouts and download <strong>Boxer 'Fighting Tonight' Promo Cards</strong>.<br/>
+                            • Reply directly to this email anytime if you need help with late bout changes.
+                          </div>
+                        </div>
+                        """
+                        me_r, me_b = "RED CORNER", "BLUE CORNER"
+                        if b_lines:
+                            first_pts = re.split(r"\bvs\.?\b", re.sub(r"\[2X\]", "", b_lines[0], flags=re.I), maxsplit=1, flags=re.I)
+                            if len(first_pts) == 2:
+                                me_r, me_b = first_pts[0].strip(), first_pts[1].strip()
+                        pdf_out = build_qr_flyer_pdf_bytes(org_disp, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon, r_slogo)
+                        tent_out = build_table_tent_png_bytes(org_disp, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon)
+                        me_out = build_main_event_poster_png_bytes(org_disp, me_r, me_b, r_meta.get("date", ""), r_prize, join_lnk, r_clogo, r_spon)
+                        zip_out = build_launch_pack_zip_bytes(new_lg_code, org_disp, r_meta.get("date", ""), r_prize, join_lnk, r_clogo, r_spon, r_slogo, me_r, me_b)
+                        st.session_state["prm_built_pack"] = {"code": new_lg_code, "email": req_email, "emailed": False, "subj": subj, "body": email_body, "html_body": html_email, "join_link": join_lnk, "magic_link": magic_lnk, "bs_link": bs_lnk, "tv_link": tv_lnk, "pdf": pdf_out, "tent": tent_out, "me_poster": me_out, "zip": zip_out}
+                        st.rerun()
                 if b_del.form_submit_button("🗑️ Dismiss Request", use_container_width=True) and supabase:
-                    supabase.table("leagues").delete().eq("league_name", sel_req).execute()
-                    clear_db_cache()
-                    st.rerun()
-        elif "prm_built_pack" not in st.session_state:
-            st.info("No pending Show Programme requests right now.")
-    elif adm_sec.startswith("🥊 Matchmaking"):
-        st.caption(f"Manage all **{len(mm_items)}** active Fight-Ready Boxers & Open Show Slots on the UK Matchmaking Board.")
-        if mm_items:
-            sel_mm_adm = st.selectbox(
-                "Select Listing to Edit or Remove:",
-                mm_items,
-                format_func=lambda x: f"[{'🟢 BOXER' if x.get('kind')=='BOXER' else '📢 SHOW'}] {x.get('name')} • {x.get('weight')} ({x.get('org')})",
-                key="adm_mm_sel",
-            )
-            with st.form("adm_mm_edit_form"):
-                mc1, mc2 = st.columns(2)
-                m_nm = mc1.text_input("Boxer / Show Name", value=sel_mm_adm.get("name", "")).strip()
-                m_org = mc2.text_input("Gym / Club / Venue", value=sel_mm_adm.get("org", "")).strip()
-                mc3, mc4 = st.columns(2)
-                m_wt = mc3.text_input("Weight (kg / Division)", value=sel_mm_adm.get("weight", "")).strip()
-                m_exp = mc4.text_input("Experience / Date", value=sel_mm_adm.get("exp", "")).strip()
-                mc5, mc6 = st.columns(2)
-                m_cd = mc5.text_input("Ruleset / Code", value=sel_mm_adm.get("code", "")).strip()
-                m_rg = mc6.text_input("UK Region", value=sel_mm_adm.get("region", "")).strip()
-                m_ct = st.text_input("Contact (WhatsApp / @IG / Email)", value=sel_mm_adm.get("contact", "")).strip()
-                m_nt = st.text_input("Notes", value=sel_mm_adm.get("notes", "")).strip()
-                b_msv, b_mdl = st.columns(2)
-                if b_msv.form_submit_button("💾 Save Listing Changes", type="primary", use_container_width=True):
-                    for it in mm_items:
-                        if it.get("id") == sel_mm_adm.get("id"):
-                            it.update({"name": m_nm, "org": m_org, "weight": m_wt, "exp": m_exp, "code": m_cd, "region": m_rg, "contact": m_ct, "notes": m_nt})
-                    _save_mm_listings(mm_items)
-                    st.success("✅ Listing updated!")
-                    st.rerun()
-                if b_mdl.form_submit_button("🗑️ Delete / Mark Matched", use_container_width=True):
-                    _save_mm_listings([x for x in mm_items if x.get("id") != sel_mm_adm.get("id")])
-                    st.success("✅ Listing removed!")
-                    st.rerun()
-        else:
-            st.info("No active matchmaking listings right now.")
-    elif adm_sec == "🏢 Leagues":
-        priv_lgs = [k for k in sorted(all_leagues.keys()) if not is_system_league(k)]
-        if priv_lgs:
-            sel_l = st.selectbox("Select Private League:", priv_lgs, key="adm_lg_sel")
-            l_obj = all_leagues[sel_l]
-            roster = get_league_roster(sel_l, all_leagues, all_picks)
-            st.info(f"**Host:** {l_obj.get('creator_username')} • **Invite Code:** `{l_obj.get('invite_code')}` • **Members ({len(roster)}):** {', '.join(roster) or 'None yet'}")
             if st.button(f"🗑️ Delete {sel_l} League", use_container_width=True) and supabase:
                 supabase.table("picks").delete().eq("league_code", sel_l).execute()
                 supabase.table("leagues").delete().eq("league_name", sel_l).execute()
