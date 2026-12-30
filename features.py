@@ -152,6 +152,186 @@ def render_social_share_grid(share_text, share_url=APP_SHARE_URL):
     </html>
     """
     components.html(html_code, height=154)
+def _load_mm_listings(all_leagues):
+    row = all_leagues.get("MATCHMAKING_BOARD", {})
+    raw = str(row.get("members") or "")
+    for tok in raw.split("|"):
+        if tok.startswith("MMDATA:"):
+            try:
+                items = json.loads(tok[len("MMDATA:"):])
+                if isinstance(items, list):
+                    now_ts = int(datetime.now().timestamp())
+                    return [x for x in items if isinstance(x, dict) and now_ts - int(x.get("ts", now_ts)) <= 35 * 86400]
+            except Exception:
+                pass
+    return []
+
+def _save_mm_listings(items):
+    if not supabase:
+        return
+    blob = "MMDATA:" + json.dumps(items[:120], separators=(",", ":"))
+    existing = supabase.table("leagues").select("league_name").eq("league_name", "MATCHMAKING_BOARD").execute().data or []
+    if existing:
+        supabase.table("leagues").update({"members": blob}).eq("league_name", "MATCHMAKING_BOARD").execute()
+    else:
+        supabase.table("leagues").insert({"league_name": "MATCHMAKING_BOARD", "invite_code": "SYSTEM", "creator_username": "SYSTEM", "selected_fights": "", "prize_note": "", "members": blob}).execute()
+    clear_db_cache()
+
+def _build_mm_contact_url(contact_str, prefill_msg):
+    c = str(contact_str or "").strip()
+    if not c:
+        return ""
+    if "@" in c and not c.startswith("@"):
+        return f"mailto:{urllib.parse.quote(c)}?subject={urllib.parse.quote('Boxing Matchmaking Enquiry — Final Bell')}&body={urllib.parse.quote(prefill_msg)}"
+    if c.startswith("@") or "instagram.com" in c.lower():
+        handle = c.split("https://instagram.com")[-1].strip("/").lstrip("@")
+        return f"https://instagram.com{handle}"
+    digits = re.sub(r"\D", "", c)
+    if digits.startswith("07") and len(digits) == 11:
+        digits = "44" + digits[1:]
+    if len(digits) >= 10:
+        return f"https://wa.me{digits}?text={urllib.parse.quote_plus(prefill_msg)}"
+    return ""
+
+def render_matchmaking_board(all_leagues):
+    logo_b64 = get_default_brand_logo_b64()
+    st.markdown(
+        f"<div style='background:linear-gradient(135deg,#0b0e14 0%,#162033 55%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:16px;margin-bottom:10px;text-align:center;'>"
+        f"<img src='data:image/png;base64,{logo_b64}' style='width:54px;height:54px;border-radius:12px;border:2px solid #d4af37;margin-bottom:6px;'/>"
+        f"<div style='font-size:10px;font-weight:900;color:#e5c158;letter-spacing:1.3px;'>🇬🇧 UK AMATEUR, WHITE-COLLAR &amp; SEMI-PRO MATCHMAKING HUB</div>"
+        f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:34px;letter-spacing:2px;color:#fff;line-height:1.05;margin-top:3px;'>FIGHT-READY &amp; OPPONENT FINDER</div>"
+        f"<div style='font-size:12.5px;color:#cbd5e1;max-width:650px;margin:6px auto 0 auto;'>"
+        f"Connect directly with UK coaches, matchmakers, and fight-ready boxers. Post available fighters or fill late show drop-outs in minutes—100% free."
+        f"</div></div>",
+        unsafe_allow_html=True,
+    )
+
+    listings = _load_mm_listings(all_leagues)
+    boxers_list = [x for x in listings if x.get("kind") == "BOXER"]
+    shows_list = [x for x in listings if x.get("kind") == "SHOW"]
+
+    st.markdown(
+        f"<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0b0e14;border:1px solid rgba(212,175,55,0.4);border-radius:12px;padding:7px 6px;margin-bottom:10px;text-align:center;'>"
+        f"<div><div style='font-size:10px;color:#94a3b8;font-weight:700;'>🟢 FIGHT-READY</div><div style='font-size:17px;font-weight:900;color:#6ee7b7;'>{len(boxers_list)}</div></div>"
+        f"<div><div style='font-size:10px;color:#94a3b8;font-weight:700;'>📢 SLOTS OPEN</div><div style='font-size:17px;font-weight:900;color:#e5c158;'>{len(shows_list)}</div></div>"
+        f"<div><div style='font-size:10px;color:#94a3b8;font-weight:700;'>💷 LISTING FEE</div><div style='font-size:17px;font-weight:900;color:#fff;'>FREE</div></div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    mm_tabs = [f"🟢 Fight-Ready Boxers ({len(boxers_list)})", f"📢 Opponents Wanted ({len(shows_list)})", "➕ Post Listing / Manage"]
+    sel_mm = st.pills("Matchmaking View:", mm_tabs, default=mm_tabs[0], key="mm_nav_pills", label_visibility="collapsed") or mm_tabs[0]
+
+    if sel_mm.startswith("➕"):
+        st.markdown("### 📝 Post a Fight-Ready Boxer or Open Show Slot")
+        l_kind = st.segmented_control("Listing Type:", ["🟢 Boxer Looking for Bout", "📢 Show / Promoter Seeking Opponent"], default="🟢 Boxer Looking for Bout", key="mm_post_kind") or "🟢 Boxer Looking for Bout"
+        is_boxer = l_kind.startswith("🟢")
+        with st.form("mm_create_form"):
+            c1, c2 = st.columns(2)
+            name_lbl = "Boxer Full Name *" if is_boxer else "Show / Promotion Name *"
+            org_lbl = "Gym / ABC Club Name *" if is_boxer else "Host Club / Venue Town *"
+            f_name = c1.text_input(name_lbl, placeholder="e.g. Tommy Miller" if is_boxer else "e.g. Witham ABC Home Show").strip()
+            f_org = c2.text_input(org_lbl, placeholder="e.g. Witham ABC" if is_boxer else "e.g. Witham Public Hall, Essex").strip()
+
+            c3, c4 = st.columns(2)
+            f_code = c3.selectbox("Ruleset / Code *", ["Amateur (England Boxing)", "Skills Bout", "White-Collar / Charity", "Semi-Pro / Unlicensed", "Pro"])
+            f_reg = c4.selectbox("UK Region *", ["Essex & Eastern Counties", "London & Home Counties", "South & South West", "Midlands", "North West & Yorkshire", "North East", "Scotland / Wales / NI"])
+
+            c5, c6 = st.columns(2)
+            f_wt = c5.text_input("Weight (kg / Division) *", placeholder="e.g. 63.5kg (Light-Welter) • 3x2").strip()
+            f_exp = c6.text_input("Experience / Record *", placeholder="e.g. 6 Bouts (4W-2L)" if is_boxer else "e.g. Novice (0–3 bouts) • 14 Feb 2026").strip()
+
+            c7, c8 = st.columns(2)
+            f_contact = c7.text_input("Coach / Promoter Contact (WhatsApp, @IG or Email) *", placeholder="e.g. 07700900123 or @witham_abc").strip()
+            f_pin = c8.text_input("4-Digit Removal PIN *", max_chars=8, placeholder="e.g. 1234 (to remove when matched)").strip()
+            f_notes = st.text_input("Extra Details (Age group, travel willingness, purse/expenses):", placeholder="e.g. Senior 21yo • Happy to travel 60 miles • Medical card in date").strip()[:160]
+
+            if st.form_submit_button("🚀 Publish to Live Matchmaking Board", type="primary", use_container_width=True):
+                if not f_name or not f_org or not f_wt or not f_contact or len(f_pin) < 3:
+                    st.error("⚠️ Please fill in all required fields (*) including a contact method and Removal PIN.")
+                else:
+                    new_item = {
+                        "id": f"mm_{int(datetime.now().timestamp())}",
+                        "kind": "BOXER" if is_boxer else "SHOW",
+                        "name": f_name[:45],
+                        "org": f_org[:45],
+                        "code": f_code,
+                        "region": f_reg,
+                        "weight": f_wt[:35],
+                        "exp": f_exp[:40],
+                        "contact": f_contact[:60],
+                        "pin": f_pin,
+                        "notes": f_notes,
+                        "ts": int(datetime.now().timestamp()),
+                    }
+                    listings.insert(0, new_item)
+                    _save_mm_listings(listings)
+                    send_admin_alert_email(f"🔔 New Matchmaking Post: {f_name} ({f_wt})", f"Type: {new_item['kind']}\nName: {f_name}\nClub/Venue: {f_org}\nCode: {f_code}\nRegion: {f_reg}\nWeight: {f_wt}\nExp: {f_exp}\nContact: {f_contact}\nNotes: {f_notes}")
+                    st.success("✅ Published live to the UK Matchmaking Board!")
+                    st.rerun()
+
+        if listings:
+            with st.expander("🗑️ Remove / Mark Your Listing as Matched", expanded=False):
+                rm_sel = st.selectbox("Select Your Listing:", listings, format_func=lambda x: f"[{'Boxer' if x.get('kind')=='BOXER' else 'Show'}] {x.get('name')} • {x.get('weight')} ({x.get('org')})", key="mm_rm_sel")
+                rm_pin = st.text_input("Enter Your Removal PIN:", type="password", key="mm_rm_pin").strip()
+                if st.button("✅ Mark Matched & Remove Listing", use_container_width=True):
+                    if rm_pin == str(rm_sel.get("pin", "")):
+                        updated_l = [x for x in listings if x.get("id") != rm_sel.get("id")]
+                        _save_mm_listings(updated_l)
+                        st.success("✅ Listing removed!")
+                        st.rerun()
+                    else:
+                        st.error("🔒 Incorrect Removal PIN.")
+    else:
+        target_kind = "BOXER" if sel_mm.startswith("🟢") else "SHOW"
+        pool = boxers_list if target_kind == "BOXER" else shows_list
+
+        fc1, fc2, fc3 = st.columns([1.3, 1.3, 1.4])
+        flt_code = fc1.selectbox("Ruleset:", ["All Codes", "Amateur (England Boxing)", "Skills Bout", "White-Collar / Charity", "Semi-Pro / Unlicensed", "Pro"], key="mm_flt_c", label_visibility="collapsed")
+        flt_reg = fc2.selectbox("Region:", ["All Regions", "Essex & Eastern Counties", "London & Home Counties", "South & South West", "Midlands", "North West & Yorkshire", "North East", "Scotland / Wales / NI"], key="mm_flt_r", label_visibility="collapsed")
+        flt_q = fc3.text_input("Search kg, club, name:", placeholder="🔍 Search kg, club, town...", key="mm_flt_q", label_visibility="collapsed").strip().lower()
+
+        filtered = []
+        for it in pool:
+            if flt_code != "All Codes" and it.get("code") != flt_code:
+                continue
+            if flt_reg != "All Regions" and it.get("region") != flt_reg:
+                continue
+            if flt_q and flt_q not in f"{it.get('name')} {it.get('org')} {it.get('weight')} {it.get('exp')} {it.get('notes')}".lower():
+                continue
+            filtered.append(it)
+
+        if not filtered:
+            st.info("No listings match your filters right now — tap **➕ Post Listing / Manage** to add yours free!")
+        else:
+            for it in filtered:
+                age_days = max(0, (int(datetime.now().timestamp()) - int(it.get("ts", 0))) // 86400)
+                age_lbl = "Posted today" if age_days == 0 else f"Posted {age_days}d ago"
+                bd_col = "#10b981" if target_kind == "BOXER" else "#d4af37"
+                tag_h = "🟢 FIGHT READY" if target_kind == "BOXER" else "📢 OPPONENT WANTED"
+                notes_h = f"<div style='font-size:11.5px;color:#cbd5e1;margin-top:5px;'>📝 {it['notes']}</div>" if it.get("notes") else ""
+
+                st.markdown(
+                    f"<div style='background:#0a0d13;border:1.5px solid {bd_col};border-radius:12px;padding:10px 12px;margin-bottom:5px;'>"
+                    f"<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;'>"
+                    f"<span style='font-size:10px;font-weight:900;color:{bd_col};'>{tag_h}</span>"
+                    f"<span style='font-size:10px;color:#94a3b8;font-weight:700;'>{it.get('region')} • {age_lbl}</span>"
+                    f"</div>"
+                    f"<div style='font-size:15px;font-weight:900;color:#fff;'>{it.get('name')} <span style='color:#e5c158;font-weight:700;font-size:12.5px;'>• {it.get('org')}</span></div>"
+                    f"<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;'>"
+                    f"<span style='background:#121622;border:1px solid #2d3748;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#fde68a;font-weight:800;'>⚖️ {it.get('weight')}</span>"
+                    f"<span style='background:#121622;border:1px solid #2d3748;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#e2e8f0;font-weight:700;'>🥊 {it.get('code')}</span>"
+                    f"<span style='background:#121622;border:1px solid #2d3748;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#a7f3d0;font-weight:700;'>📊 {it.get('exp')}</span>"
+                    f"</div>"
+                    f"{notes_h}</div>",
+                    unsafe_allow_html=True,
+                )
+                msg = f"Hi {it.get('org')}, saw {it.get('name')} ({it.get('weight')}) on Final Bell Ringside Matchmaking — would love to discuss a bout!"
+                c_url = _build_mm_contact_url(it.get("contact"), msg)
+                if c_url:
+                    st.link_button(f"📲 Contact {it.get('org')} ({it.get('contact')})", c_url, use_container_width=True)
+                else:
+                    st.caption(f"📞 **Contact:** `{it.get('contact')}`")
 
 def render_footer():
     st.divider()
