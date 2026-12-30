@@ -288,6 +288,40 @@ def render_fighter_profile_page(all_leagues):
         st.link_button(f"📲 Book / Message {item.get('org')} ({item.get('contact')})", c_url, type="primary", use_container_width=True)
     else:
         st.info(f"📞 **Matchmaking Contact:** `{item.get('contact')}`")
+    with st.expander("📩 Send Private Bout Offer / Matchmaking Enquiry", expanded=(not bool(c_url))):
+        st.caption(f"Send a direct bout offer or show enquiry for **{item.get('name')}** — forwarded privately without exposing personal phone numbers.")
+        with st.form(f"bout_offer_form_{item['id']}"):
+            oc1, oc2 = st.columns(2)
+            off_name = oc1.text_input("Your Name (Coach / Promoter) *", placeholder="e.g. Coach Dave").strip()
+            off_org = oc2.text_input("Your Gym / Show Name *", placeholder="e.g. Chelmsford ABC").strip()
+            oc3, oc4 = st.columns(2)
+            off_date = oc3.text_input("Proposed Show Date / Weight *", placeholder="e.g. Sat 14 Feb • 63.5kg").strip()
+            off_contact = oc4.text_input("Your WhatsApp, Email or @IG *", placeholder="e.g. 07700900123 or @coachdave").strip()
+            off_msg = st.text_area("Offer Details (Opponent record, purse/travel, rounds):", height=80, placeholder="e.g. Looking for a 3x2 novice bout, travel expenses covered.").strip()[:300]
+
+            if st.form_submit_button("📨 Send Bout Offer Now", type="primary", use_container_width=True):
+                if not off_name or not off_org or not off_contact:
+                    st.error("⚠️ Please enter your Name, Gym/Show Name, and Contact details.")
+                else:
+                    offer_body = (
+                        f"New Matchmaking Bout Offer via Final Bell Ringside!\n\n"
+                        f"TARGET LISTING: {item.get('name')} ({item.get('org')} • {item.get('weight')})\n"
+                        f"LISTING CONTACT: {item.get('contact')}\n\n"
+                        f"FROM: {off_name} ({off_org})\n"
+                        f"DATE / WEIGHT: {off_date}\n"
+                        f"REPLY CONTACT: {off_contact}\n"
+                        f"DETAILS: {off_msg}\n\n"
+                        f"Profile Link: {APP_SHARE_URL.rstrip('/')}/?view=fighter&id={item['id']}"
+                    )
+                    send_admin_alert_email(f"🔔 Bout Offer for {item.get('name')} from {off_org}", offer_body)
+                    raw_c = str(item.get("contact") or "").strip()
+                    if "@" in raw_c and not raw_c.startswith("@"):
+                        send_admin_alert_email(
+                            f"🔔 New Bout Offer for {item.get('name')} from {off_org}",
+                            f"Hi {item.get('org')},\n\nYou've received a new bout enquiry on Final Bell Ringside!\n\n{offer_body}",
+                            to_override=raw_c,
+                        )
+                    st.success(f"✅ Bout offer sent! {item.get('org')} / Final Bell will reply to **{off_contact}**.")
 
     prof_url = f"{APP_SHARE_URL.rstrip('/')}/?view=fighter&id={item['id']}"
     st.caption("🔗 **Shareable Fighter Profile Link (Add to Instagram / TikTok Bio):**")
@@ -344,7 +378,7 @@ def render_matchmaking_board(all_leagues):
             f_exp = c6.text_input("Experience / Record *", placeholder="e.g. 6 Bouts (4W-2L)" if is_boxer else "e.g. Novice (0–3 bouts) • 14 Feb 2026").strip()
 
             c7, c8 = st.columns(2)
-            f_contact = c7.text_input("Coach / Promoter Contact (WhatsApp, @IG or Email) *", placeholder="e.g. 07700900123 or @witham_abc").strip()
+            f_contact = c7.text_input("Contact (WhatsApp, @IG, Email or 'Private') *", placeholder="e.g. 07700900123, @witham_abc or Private").strip()
             f_pin = c8.text_input("4-Digit Removal PIN *", max_chars=8, placeholder="e.g. 1234 (to remove when matched)").strip()
             f_notes = st.text_input("Extra Details (Age group, travel willingness, purse/expenses):", placeholder="e.g. Senior 21yo • Happy to travel 60 miles • Medical card in date").strip()[:160]
 
