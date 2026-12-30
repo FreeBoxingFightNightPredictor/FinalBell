@@ -1001,6 +1001,76 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
     prize, logo_b64, spon, slogo_b64, extra_sp, hof = unpack_league_branding(lg.get("prize_note", ""))
     show_st = unpack_show_state(lg.get("members", ""))
     st.markdown(f"### 🎛️ Ringside Show & League Control — `{league_code}`")
+    host_shows = sorted([
+        lc for lc, lobj in all_leagues.items()
+        if not is_system_league(lc) and str(lobj.get("creator_username") or "").strip().lower() == str(active_user or "").strip().lower()
+    ])
+    if len(host_shows) > 1:
+        picked_show = st.pills("Your Shows:", host_shows, default=league_code, key=f"hm_sw_{league_code}", label_visibility="collapsed")
+        if picked_show and picked_show != league_code:
+            st.session_state["active_league"] = picked_show
+            st.session_state["active_invite"] = all_leagues.get(picked_show, {}).get("invite_code", "")
+            st.rerun()
+
+    with st.expander("➕ Launch New Show / Event (Carries Over Club Logo, Sponsors & Host PIN)", expanded=False):
+        st.caption(f"Logged in as **{active_user}** — your club badge, sponsor rotation, and PIN carry over automatically.")
+        with st.form(f"host_clone_show_{league_code}"):
+            ns1, ns2 = st.columns(2)
+            new_show_code = ns1.text_input("New Show / Event Code *", placeholder="e.g. WITHAMFEB27").strip().upper()
+            new_show_date = ns2.date_input("Show Date *", value=datetime.now(ZoneInfo("Europe/London")).date(), format="DD/MM/YYYY")
+            new_show_tag = st.text_input("Venue / Doors Tagline (Optional)", value=prize, placeholder="e.g. Doors 6:30pm • First Bell 7:30pm").strip()
+            new_show_bouts = st.text_area(
+                "Paste Bout Order (Optional — add [2X] on Main Event):",
+                height=105,
+                placeholder="Tommy Miller vs Billy Carter [2X]\nJack Reed vs Ollie Shaw\nAlfie Cole vs Harry Webb",
+            ).strip()
+            if st.form_submit_button("🚀 Launch New Show Now", type="primary", use_container_width=True):
+                clean_sc = re.sub(r"[^A-Z0-9]", "", new_show_code)
+                if len(clean_sc) < 3 or is_system_league(clean_sc) or clean_sc in all_leagues:
+                    st.error("⚠️ Choose an available 3–18 character Show Code (letters & numbers only).")
+                elif supabase:
+                    nc_inv = generate_invite_code()
+                    raw_m = str(lg.get("members") or "")
+                    auth_tok = next((t for t in raw_m.split("|") if t.startswith("AUTH:")), f"AUTH:{active_user}:{pack_pin_and_recovery(st.session_state.get('active_pw', '2026'))}")
+                    carried_brand = pack_league_branding(new_show_tag[:80], logo_b64, spon, slogo_b64, extra_sp, hof)
+                    supabase.table("leagues").insert({
+                        "league_name": clean_sc,
+                        "invite_code": nc_inv,
+                        "creator_username": active_user,
+                        "selected_fights": "",
+                        "prize_note": carried_brand,
+                        "members": auth_tok,
+                    }).execute()
+
+                    b_lines = [ln.strip() for ln in new_show_bouts.splitlines() if re.search(r"\bvs\.?\b", ln, re.I)]
+                    if b_lines:
+                        base_dt = datetime.combine(new_show_date, time(19, 30), tzinfo=ZoneInfo("Europe/London")).astimezone(timezone.utc)
+                        base_ts = int(datetime.now().timestamp())
+                        ins_rows = []
+                        for idx, bln in enumerate(b_lines):
+                            is_2x = ("[2X]" in bln.upper()) or (idx == 0 and not any("[2X]" in x.upper() for x in b_lines))
+                            cln = re.sub(r"\[2X\]|^\d+[\.\)]\s*", "", bln, flags=re.I).strip()
+                            pts = re.split(r"\bvs\.?\b", cln, maxsplit=1, flags=re.I)
+                            if len(pts) == 2 and pts[0].strip() and pts[1].strip():
+                                ins_rows.append({
+                                    "id": f"{clean_sc.lower()}_{base_ts}_{idx:02d}",
+                                    "event_name": f"{clean_sc} Fight Night",
+                                    "fighter_a": pts[0].strip(),
+                                    "fighter_b": pts[1].strip(),
+                                    "weight_class": "[2X]" if is_2x else "",
+                                    "lock_time": (base_dt + timedelta(minutes=idx * 15)).isoformat(),
+                                    "status": "OPEN",
+                                    "league_scope": clean_sc,
+                                })
+                        if ins_rows:
+                            supabase.table("fights").insert(ins_rows).execute()
+
+                    clear_db_cache()
+                    send_admin_alert_email(f"🔔 Host Launched New Show: {clean_sc}", f"Host: {active_user} | Previous Show: {league_code} | Bouts: {len(b_lines)}")
+                    st.session_state["active_league"] = clean_sc
+                    st.session_state["active_invite"] = nc_inv
+                    st.rerun()
+
 
     club_bouts = sorted(
         [f for f in all_fights if (f.get("league_scope") or "").upper() == league_code],
