@@ -35,7 +35,7 @@ from features import (
     render_footer, generate_podium_recap_png_bytes, render_unpicked_reminder_box,
     render_ringside_corner, render_local_invite_kit, build_share_slip_text,
     show_confirmation_modal, render_concierge_setup_box, render_promoter_info_page,
-    render_host_league_manager, render_full_admin_panel,
+    render_matchmaking_board, render_host_league_manager, render_full_admin_panel,
     unpack_show_state, save_show_state, extract_bout_sponsor,
 )
 
