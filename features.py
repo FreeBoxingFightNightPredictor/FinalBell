@@ -1564,60 +1564,6 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
                         zip_out = build_launch_pack_zip_bytes(new_lg_code, org_disp, r_meta.get("date", ""), r_prize, join_lnk, r_clogo, r_spon, r_slogo, me_r, me_b)
                         st.session_state["prm_built_pack"] = {"code": new_lg_code, "email": req_email, "emailed": False, "subj": subj, "body": email_body, "html_body": html_email, "join_link": join_lnk, "magic_link": magic_lnk, "bs_link": bs_lnk, "tv_link": tv_lnk, "pdf": pdf_out, "tent": tent_out, "me_poster": me_out, "zip": zip_out}
                         st.rerun()
-                            if club_rows:
-                                supabase.table("fights").insert(club_rows).execute()
-
-                        supabase.table("leagues").delete().eq("league_name", sel_req).execute()
-                        clear_db_cache()
-                        join_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'card', 'league': new_lg_code})}"
-                        magic_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'league': new_lg_code, 'host': new_host_u, 'key': new_host_pin})}"
-                        bs_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'backstage', 'league': new_lg_code})}"
-                        cl_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'club', 'league': new_lg_code})}"
-                        tv_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'tv', 'league': new_lg_code})}"
-                        org_disp = r_meta.get("org", new_lg_code)
-                        subj = f"🔔 Your {org_disp} Digital Fight Night Programme & Media Pack is Ready!"
-                        email_body = (
-                            f"Hi {req_name},\n\nYour Final Bell Digital Fight Card & QR Running Order Pack for {org_disp} is LIVE!\n\n"
-                            f"1. SPECTATOR QR RUNNING ORDER: {join_lnk}\n"
-                            f"2. 1-TAP RINGSIDE HOST CONTROL: {magic_lnk}\n"
-                            f"3. COACH & CORNER LIVE QUEUE: {bs_lnk}\n"
-                            f"4. VENUE BIG-SCREEN TV: {tv_lnk}\n"
-                            f"5. CLUB SEASON ARCHIVE: {cl_lnk}\n\n"
-                            f"Your print-ready A4 QR Wall Poster (.pdf) is attached. Have a great show!\nFinal Bell Ringside"
-                        )
-                        html_email = f"""
-                        <div style="background:#0b0e14;color:#f8fafc;font-family:Arial,sans-serif;padding:24px;border-radius:14px;border:2px solid #d4af37;max-width:600px;margin:auto;">
-                          <div style="text-align:center;border-bottom:1px solid #263046;padding-bottom:14px;margin-bottom:16px;">
-                            <div style="font-size:11px;font-weight:bold;color:#e5c158;letter-spacing:1.5px;">🔔 FINAL BELL RINGSIDE</div>
-                            <h1 style="margin:6px 0 4px 0;font-size:24px;color:#ffffff;">{org_disp} IS LIVE!</h1>
-                            <div style="font-size:13px;color:#cbd5e1;">Hi {req_name}, your complete fight night running order &amp; ringside controls are ready.</div>
-                          </div>
-                          <div style="margin-bottom:14px;">
-                            <a href="{magic_lnk}" style="display:block;background:#d4af37;color:#0b0e14;text-decoration:none;font-weight:bold;text-align:center;padding:13px;border-radius:10px;font-size:15px;margin-bottom:10px;">🎛️ Open 1-Tap Ringside Host Control</a>
-                            <a href="{join_lnk}" style="display:block;background:#181f30;color:#e5c158;border:1px solid #d4af37;text-decoration:none;font-weight:bold;text-align:center;padding:11px;border-radius:10px;font-size:14px;margin-bottom:8px;">📱 View Live Spectator QR Running Order</a>
-                            <a href="{bs_lnk}" style="display:block;background:#181f30;color:#6ee7b7;border:1px solid #10b981;text-decoration:none;font-weight:bold;text-align:center;padding:11px;border-radius:10px;font-size:14px;margin-bottom:8px;">🎽 Open Coach &amp; Corner Live Queue</a>
-                            <a href="{tv_lnk}" style="display:block;background:#121622;color:#cbd5e1;border:1px solid #334155;text-decoration:none;font-weight:bold;text-align:center;padding:10px;border-radius:10px;font-size:13px;margin-bottom:8px;">📺 Venue Big-Screen TV Display</a>
-                            <a href="{cl_lnk}" style="display:block;background:#121622;color:#cbd5e1;border:1px solid #334155;text-decoration:none;font-weight:bold;text-align:center;padding:10px;border-radius:10px;font-size:13px;">🏛️ Permanent Club Season Archive</a>
-                          </div>
-                          <div style="background:#121622;border:1px solid #263046;border-radius:10px;padding:12px;font-size:12px;color:#cbd5e1;line-height:1.5;">
-                            <strong style="color:#e5c158;">⚡ Quick Ringside Tips:</strong><br/>
-                            • Print the attached <strong>A4 QR Wall Poster (.pdf)</strong> for your entrance doors &amp; bar.<br/>
-                            • Inside Host Control, tap <strong>🔴 Send to Ring</strong> during bouts and download <strong>Boxer 'Fighting Tonight' Promo Cards</strong>.<br/>
-                            • Reply directly to this email anytime if you need help with late bout changes.
-                          </div>
-                        </div>
-                        """
-                        me_r, me_b = "RED CORNER", "BLUE CORNER"
-                        if b_lines:
-                            first_pts = re.split(r"\bvs\.?\b", re.sub(r"\[2X\]", "", b_lines[0], flags=re.I), maxsplit=1, flags=re.I)
-                            if len(first_pts) == 2:
-                                me_r, me_b = first_pts[0].strip(), first_pts[1].strip()
-                        pdf_out = build_qr_flyer_pdf_bytes(org_disp, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon, r_slogo)
-                        tent_out = build_table_tent_png_bytes(org_disp, "SCAN-CARD", join_lnk, r_prize, r_clogo, r_spon)
-                        me_out = build_main_event_poster_png_bytes(org_disp, me_r, me_b, r_meta.get("date", ""), r_prize, join_lnk, r_clogo, r_spon)
-                        zip_out = build_launch_pack_zip_bytes(new_lg_code, org_disp, r_meta.get("date", ""), r_prize, join_lnk, r_clogo, r_spon, r_slogo, me_r, me_b)
-                        st.session_state["prm_built_pack"] = {"code": new_lg_code, "email": req_email, "emailed": False, "subj": subj, "body": email_body, "html_body": html_email, "join_link": join_lnk, "magic_link": magic_lnk, "bs_link": bs_lnk, "tv_link": tv_lnk, "pdf": pdf_out, "tent": tent_out, "me_poster": me_out, "zip": zip_out}
-                        st.rerun()
                 if b_del.form_submit_button("🗑️ Dismiss Request", use_container_width=True) and supabase:
                     supabase.table("leagues").delete().eq("league_name", sel_req).execute()
                     clear_db_cache()
