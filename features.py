@@ -378,7 +378,7 @@ def render_matchmaking_board(all_leagues):
             f_exp = c6.text_input("Experience / Record *", placeholder="e.g. 6 Bouts (4W-2L)" if is_boxer else "e.g. Novice (0–3 bouts) • 14 Feb 2026").strip()
 
             c7, c8 = st.columns(2)
-            f_contact = c7.text_input("Contact (WhatsApp, @IG, Email or 'Private') *", placeholder="e.g. 07700900123, @witham_abc or Private").strip()
+            f_contact = c7.text_input("Public Contact (Optional — leave blank if private)", placeholder="e.g. 07700900123 or @witham_abc").strip() or "Private"
             f_pin = c8.text_input("4-Digit Removal PIN *", max_chars=8, placeholder="e.g. 1234 (to remove when matched)").strip()
             f_notes = st.text_input("Extra Details (Age group, travel willingness, purse/expenses):", placeholder="e.g. Senior 21yo • Happy to travel 60 miles • Medical card in date").strip()[:160]
 
