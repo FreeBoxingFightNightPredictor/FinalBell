@@ -1,5 +1,6 @@
 import os
 import io
+import zipfile
 import json
 import base64
 import urllib.parse
@@ -698,3 +699,197 @@ def build_club_info_flyer_pdf_bytes(info_url):
     c.showPage()
     c.save()
     return buf.getvalue()
+def build_main_event_poster_png_bytes(show_title, main_red, main_blue, show_date, venue_txt, card_url, logo_b64="", spon_txt=""):
+    W, H = 1080, 1080
+    img = Image.new("RGB", (W, H), (10, 13, 20))
+    d = ImageDraw.Draw(img)
+    d.rectangle([22, 22, W - 22, H - 22], outline=(212, 175, 55), width=5)
+    d.rectangle([22, 22, W - 22, 210], fill=(18, 22, 34))
+    d.rectangle([22, 210, W - 22, 222], fill=(220, 38, 38))
+
+    f_org = _load_font(38, bold=True)
+    f_sub = _load_font(22, bold=True)
+    f_tag = _load_font(26, bold=True)
+    f_fgt = _load_font(50, bold=True)
+    f_vs = _load_font(34, bold=True)
+    f_sm = _load_font(19, bold=True)
+
+    use_logo = logo_b64 or get_default_brand_logo_b64()
+    if use_logo:
+        try:
+            lg = Image.open(io.BytesIO(base64.b64decode(use_logo))).convert("RGBA").resize((126, 126), Image.LANCZOS)
+            _round_paste(img, lg, (48, 52), radius=18)
+        except Exception:
+            pass
+
+    d.text((196, 62), str(show_title)[:26].upper(), fill=(229, 193, 88), font=f_org)
+    sub_line = " • ".join([x for x in [show_date, venue_txt] if x]) or "OFFICIAL LIVE FIGHT NIGHT"
+    d.text((196, 118), sub_line[:44], fill=(255, 255, 255), font=f_sub)
+
+    d.rounded_rectangle([320, 252, 760, 304], radius=12, fill=(127, 29, 29), outline=(212, 175, 55), width=2)
+    d.text((W // 2, 278), "🔥 HEADLINE MAIN EVENT", fill=(253, 230, 138), font=f_tag, anchor="mm")
+
+    d.text((W // 2, 375), str(main_red or "RED CORNER")[:24].upper(), fill=(248, 113, 113), font=f_fgt, anchor="mm")
+    d.text((W // 2, 445), "VS", fill=(229, 193, 88), font=f_vs, anchor="mm")
+    d.text((W // 2, 515), str(main_blue or "BLUE CORNER")[:24].upper(), fill=(96, 165, 250), font=f_fgt, anchor="mm")
+
+    qr_bytes = generate_qr_png_bytes(card_url, use_logo)
+    qr_im = Image.open(io.BytesIO(qr_bytes)).convert("RGB").resize((240, 240), Image.NEAREST)
+    d.rounded_rectangle([64, 620, 328, 884], radius=16, fill=(255, 255, 255), outline=(212, 175, 55), width=3)
+    img.paste(qr_im, (76, 632))
+
+    d.text((362, 650), "SCAN FOR LIVE RUNNING ORDER", fill=(229, 193, 88), font=f_tag)
+    d.text((362, 700), "• Full bout order & live ring status", fill=(226, 232, 240), font=f_sub)
+    d.text((362, 740), "• Vote Back Red / Blue & cheer fighters", fill=(226, 232, 240), font=f_sub)
+    d.text((362, 780), "• Instant official results & Fight of the Night", fill=(226, 232, 240), font=f_sub)
+
+    if spon_txt:
+        d.text((60, 945), f"🤝 OFFICIAL SHOW SPONSOR: {spon_txt[:46]}", fill=(229, 193, 88), font=f_sm)
+    d.text((60, 995), "Running a show? Get this live QR programme FREE → uk-boxing-predictor.streamlit.app/?view=info", fill=(148, 163, 184), font=_load_font(18, bold=True))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+def build_ig_story_png_bytes(show_title, show_date, venue_txt, card_url, logo_b64="", spon_txt=""):
+    W, H = 1080, 1920
+    img = Image.new("RGB", (W, H), (10, 13, 20))
+    d = ImageDraw.Draw(img)
+    d.rectangle([28, 28, W - 28, H - 28], outline=(212, 175, 55), width=6)
+
+    use_logo = logo_b64 or get_default_brand_logo_b64()
+    if use_logo:
+        try:
+            lg = Image.open(io.BytesIO(base64.b64decode(use_logo))).convert("RGBA").resize((210, 210), Image.LANCZOS)
+            _round_paste(img, lg, ((W - 210) // 2, 140), radius=28)
+        except Exception:
+            pass
+
+    f_title = _load_font(56, bold=True)
+    f_sub = _load_font(30, bold=True)
+    f_cta = _load_font(38, bold=True)
+
+    d.text((W // 2, 415), str(show_title)[:24].upper(), fill=(229, 193, 88), font=f_title, anchor="mm")
+    d.text((W // 2, 485), "OFFICIAL LIVE FIGHT NIGHT PROGRAMME", fill=(255, 255, 255), font=f_sub, anchor="mm")
+    if show_date or venue_txt:
+        d.text((W // 2, 540), " • ".join([x for x in [show_date, venue_txt] if x])[:42], fill=(148, 163, 184), font=f_sub, anchor="mm")
+
+    qr_bytes = generate_qr_png_bytes(card_url, use_logo)
+    qr_im = Image.open(io.BytesIO(qr_bytes)).convert("RGB").resize((520, 520), Image.NEAREST)
+    d.rounded_rectangle([255, 640, 825, 1210], radius=26, fill=(255, 255, 255), outline=(212, 175, 55), width=5)
+    img.paste(qr_im, (280, 665))
+
+    d.text((W // 2, 1295), "SCAN OR TAP LINK FOR LIVE BOUTS", fill=(229, 193, 88), font=f_cta, anchor="mm")
+    d.text((W // 2, 1360), "Live Ring Status • Crowd Polls • Instant Results", fill=(226, 232, 240), font=f_sub, anchor="mm")
+
+    if spon_txt:
+        d.text((W // 2, 1540), f"🤝 SPONSOR: {spon_txt[:40]}", fill=(253, 230, 138), font=f_sub, anchor="mm")
+    d.text((W // 2, 1790), "Powered by Final Bell Ringside", fill=(148, 163, 184), font=_load_font(24, bold=True), anchor="mm")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+def build_personalized_sponsor_pdf_bytes(show_title, show_date, venue_txt, card_url, logo_b64=""):
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    W, H = A4
+
+    c.setFillColor(colors.HexColor("#0b0e14"))
+    c.rect(0, 0, W, H, fill=1, stroke=0)
+    c.setStrokeColor(colors.HexColor("#d4af37"))
+    c.setLineWidth(3)
+    c.roundRect(22, 22, W - 44, H - 44, 16, fill=0, stroke=1)
+
+    c.setFillColor(colors.HexColor("#141926"))
+    c.roundRect(38, H - 144, W - 76, 106, 12, fill=1, stroke=0)
+    c.setFillColor(colors.HexColor("#dc2626"))
+    c.rect(38, H - 144, W - 76, 5, fill=1, stroke=0)
+
+    use_logo = logo_b64 or get_default_brand_logo_b64()
+    tx_x = 54
+    if use_logo:
+        try:
+            c.drawImage(ImageReader(io.BytesIO(base64.b64decode(use_logo))), 50, H - 132, width=82, height=82, mask="auto")
+            tx_x = 144
+        except Exception:
+            pass
+
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(tx_x, H - 60, f"OFFICIAL SPONSORSHIP OPPORTUNITIES • {str(show_title)[:32].upper()}")
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 17.5)
+    c.drawString(tx_x, H - 86, "PUT YOUR BUSINESS RINGSIDE ON FIGHT NIGHT")
+    sub_dt = " • ".join([x for x in [show_date, venue_txt] if x]) or "Upcoming Live Boxing Event"
+    c.setFillColor(colors.HexColor("#6ee7b7"))
+    c.setFont("Helvetica-Bold", 9.8)
+    c.drawString(tx_x, H - 108, sub_dt[:56])
+
+    y = H - 172
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 11.5)
+    c.drawString(42, y, "WHY SPONSOR OUR LIVE DIGITAL FIGHT NIGHT PROGRAMME?")
+    y -= 16
+    c.setFillColor(colors.HexColor("#e2e8f0"))
+    c.setFont("Helvetica", 9.8)
+    c.drawString(42, y, "Spectators scan our QR posters & table cards to follow live bouts, vote & view results all night.")
+    y -= 24
+
+    tiers = [
+        ("TIER 1: INDIVIDUAL BOUT SPONSOR (Suggested Rate: £35 – £50 per bout)", "• Your business name featured directly inside your sponsored bout card on every fan's phone.\n• Shoutout on our post-show official results recap graphic shared across social media.", "#181f30", "#3b4764"),
+        ("TIER 2: OFFICIAL SHOW BANNER PARTNER (Suggested Rate: £75 – £120 per show)", "• Rotating banner with your logo, offer text & CLICKABLE LINK to your website or Instagram.\n• Displayed on the live spectator programme, venue TV screen & printed A4 QR entrance posters.", "#181f30", "#d4af37"),
+        ("TIER 3: HEADLINE MAIN EVENT SPONSOR (Suggested Rate: £150 – £250+ per show)", "• Exclusive branding on the Main Event bout card + top sponsor slot on all A4 posters & table cards.\n• Featured on every boxer's shareable 1080x1080 'Fighting Tonight' Instagram promo graphic.", "#241b0d", "#e5c158"),
+    ]
+    for title, bullets, bg_hex, bd_hex in tiers:
+        box_h = 92
+        c.setFillColor(colors.HexColor(bg_hex))
+        c.setStrokeColor(colors.HexColor(bd_hex))
+        c.setLineWidth(1.5)
+        c.roundRect(42, y - box_h, W - 84, box_h, 10, fill=1, stroke=1)
+        c.setFillColor(colors.HexColor("#e5c158"))
+        c.setFont("Helvetica-Bold", 10.5)
+        c.drawString(56, y - 20, title)
+        by = y - 38
+        c.setFillColor(colors.white)
+        c.setFont("Helvetica", 9.2)
+        for ln in bullets.split("\n"):
+            c.drawString(56, by, ln)
+            by -= 14
+        y -= (box_h + 12)
+
+    c.setFillColor(colors.HexColor("#121622"))
+    c.setStrokeColor(colors.HexColor("#d4af37"))
+    c.setLineWidth(2)
+    c.roundRect(42, 42, W - 84, 118, 12, fill=1, stroke=1)
+    qr_bytes = generate_qr_png_bytes(card_url, use_logo)
+    c.setFillColor(colors.white)
+    c.roundRect(56, 53, 94, 94, 8, fill=1, stroke=0)
+    c.drawImage(ImageReader(io.BytesIO(qr_bytes)), 60, 57, width=86, height=86)
+
+    c.setFillColor(colors.HexColor("#e5c158"))
+    c.setFont("Helvetica-Bold", 12.5)
+    c.drawString(164, 130, f"SPONSOR {str(show_title)[:28].upper()}")
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica", 9.5)
+    c.drawString(164, 111, "1. Scan the QR code to preview the live mobile fight night programme.")
+    c.drawString(164, 94, "2. Reply to the club with your logo, short offer text & website/Instagram link.")
+    c.drawString(164, 77, "3. 100% of sponsorship goes directly towards supporting the club's show.")
+    c.setFillColor(colors.HexColor("#94a3b8"))
+    c.setFont("Helvetica-Bold", 8)
+    c.drawString(164, 55, "Powered by Final Bell Ringside  •  finalbellringside@gmail.com")
+
+    c.showPage()
+    c.save()
+    return buf.getvalue()
+
+def build_launch_pack_zip_bytes(league_code, show_title, show_date, venue_txt, card_url, logo_b64="", spon_txt="", slogo_b64="", main_red="", main_blue=""):
+    zbuf = io.BytesIO()
+    with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(f"01_{league_code}_A4_QR_Poster.pdf", build_qr_flyer_pdf_bytes(show_title, "SCAN-CARD", card_url, venue_txt, logo_b64, spon_txt, slogo_b64))
+        zf.writestr(f"02_{league_code}_Table_Bar_Card.png", build_table_tent_png_bytes(show_title, "SCAN-CARD", card_url, venue_txt, logo_b64, spon_txt))
+        zf.writestr(f"03_{league_code}_Instagram_Story_1080x1920.png", build_ig_story_png_bytes(show_title, show_date, venue_txt, card_url, logo_b64, spon_txt))
+        zf.writestr(f"04_{league_code}_Main_Event_Poster_1080x1080.png", build_main_event_poster_png_bytes(show_title, main_red, main_blue, show_date, venue_txt, card_url, logo_b64, spon_txt))
+        zf.writestr(f"05_{league_code}_Local_Sponsor_Pitch_Sheet.pdf", build_personalized_sponsor_pdf_bytes(show_title, show_date, venue_txt, card_url, logo_b64))
+    zbuf.seek(0)
+    return zbuf.getvalue()
