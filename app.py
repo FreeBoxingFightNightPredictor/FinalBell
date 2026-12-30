@@ -714,13 +714,8 @@ active_mode = st.segmented_control(
     key="top_mode_pills",
     label_visibility="collapsed",
 ) or "🏟️ Shows"
-if picked_mode and picked_mode != st.session_state["main_mode"]:
-    st.session_state["main_mode"] = picked_mode
-    st.rerun()
 
-active_mode = st.session_state["main_mode"]
-
-if active_mode == "🏟️ Clubs & Shows":
+if active_mode == "🏟️ Shows":
     render_promoter_info_page(all_leagues)
     st.divider()
     st.markdown("### 🎛️ Already Have a Show Pack? Log In to Ringside Control")
@@ -741,13 +736,13 @@ if active_mode == "🏟️ Clubs & Shows":
                     st.session_state["active_user"], st.session_state["active_pw"], st.session_state["active_league"], st.session_state["active_invite"], st.session_state["profile_confirmed"] = h_u, h_p, h_lg, lo.get("invite_code", ""), True
                     st.rerun()
 
-elif active_mode == "🥊 Fighter Finder":
+elif active_mode == "🥊 Fighters":
     render_matchmaking_board(all_leagues)
 
 else:
     if not is_logged_in:
         if st.button("🔓 Log In / Register to Save Picks", use_container_width=True):
-            st.session_state["nav_tab"] = "📋 Slip"
+            st.session_state["pred_sub_pills"] = "📋 Slip"
             st.rerun()
     else:
         u_bar1, u_bar2 = st.columns([2.6, 1.2])
@@ -759,7 +754,7 @@ else:
         )
         if u_bar2.button("🚪 Log Out", use_container_width=True):
             st.session_state["profile_confirmed"] = False
-            st.session_state["nav_tab"] = "🥊 Card"
+            st.session_state["pred_sub_pills"] = "🥊 Card"
             st.rerun()
 
     TABS = ["🥊 Card", "📋 Slip", "🏆 Table", "🏟️ Host"]
@@ -771,10 +766,6 @@ else:
         key="pred_sub_pills",
         label_visibility="collapsed",
     ) or "🥊 Card"
-    if picked_sub and picked_sub != st.session_state["nav_tab"]:
-        st.session_state["nav_tab"] = picked_sub
-        st.rerun()
-    current_tab = st.session_state["nav_tab"]
 
     if current_tab == "🥊 Card":
         if is_logged_in:
