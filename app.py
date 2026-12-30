@@ -351,6 +351,21 @@ if qp_view == "card":
                         f"<div style='width:{hbp}%;background:#3b82f6;'></div></div></div>"
                     )
 
+                def _split_boxer_club(raw_txt):
+                    s = str(raw_txt or "").strip()
+                    if "•" in s:
+                        p = [x.strip() for x in s.split("•", 1)]
+                        return p[0], p[1]
+                    m = re.match(r"^(.+?)\s*\(([^)]+)\)\s*$", s)
+                    if m:
+                        return m.group(1).strip(), m.group(2).strip()
+                    return s, ""
+
+                ra_name, ra_club = _split_boxer_club(bf["fighter_a"])
+                bb_name, bb_club = _split_boxer_club(bf["fighter_b"])
+                ra_club_h = f"<div style='font-size:10px;color:#fca5a5;font-weight:700;margin-top:2px;'>🏟️ {ra_club}</div>" if ra_club else ""
+                bb_club_h = f"<div style='font-size:10px;color:#93c5fd;font-weight:700;margin-top:2px;'>🏟️ {bb_club}</div>" if bb_club else ""
+
                 f_prof = (show_st.get("fighters") or {}).get(bid, {})
                 r_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['rbio']}</div>" if f_prof.get("rbio") else ""
                 b_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['bbio']}</div>" if f_prof.get("bbio") else ""
@@ -359,18 +374,23 @@ if qp_view == "card":
                 r_ig_h = f"<div style='margin-top:2px;'><a href='{rig_u}' target='_blank' rel='noopener noreferrer' style='font-size:10px;color:#f87171;font-weight:800;text-decoration:none;'>📸 @{f_prof['rig'].lstrip('@')} ↗</a></div>" if rig_u else ""
                 b_ig_h = f"<div style='margin-top:2px;'><a href='{big_u}' target='_blank' rel='noopener noreferrer' style='font-size:10px;color:#60a5fa;font-weight:800;text-decoration:none;'>📸 @{f_prof['big'].lstrip('@')} ↗</a></div>" if big_u else ""
 
+                card_bg = "linear-gradient(135deg,#1a140a 0%,#0a0d13 65%)" if is_me else "#0a0d13"
                 card_bd = "#ef4444" if is_ring else ("rgba(212,175,55,0.65)" if is_me else "#1e2536")
                 st.markdown(
-                    f"<div style='background:#0a0d13;border:1.5px solid {card_bd};border-radius:12px;padding:9px 11px;margin-bottom:4px;'>"
-                    f"<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;'>"
+                    f"<div style='background:{card_bg};border:1.5px solid {card_bd};border-radius:12px;padding:10px 11px;margin-bottom:4px;'>"
+                    f"<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;'>"
                     f"{role_pill}{st_pill}"
                     f"</div>"
-                    f"<div class='bout-split' style='margin:2px 0 4px 0;'>"
-                    f"<div class='corner-red'><div class='corner-tag-r'>🟥 Red Corner</div><div class='fighter-name'>{bf['fighter_a']}</div>{r_bio_h}{r_ig_h}</div>"
-                    f"<div class='vs-badge'>VS</div>"
-                    f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{bf['fighter_b']}</div>{b_bio_h}{b_ig_h}</div>"
+                    f"<div style='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:7px;margin:2px 0 6px 0;'>"
+                    f"<div style='background:linear-gradient(90deg,rgba(220,38,38,0.22) 0%,rgba(220,38,38,0.06) 100%);border-left:3.5px solid #ef4444;border-radius:8px;padding:7px 9px;min-width:0;'>"
+                    f"<div style='font-size:8.5px;color:#f87171;font-weight:900;letter-spacing:0.5px;'>🟥 RED CORNER</div>"
+                    f"<div style='font-size:14px;font-weight:900;color:#fff;line-height:1.15;margin-top:2px;word-break:break-word;'>{ra_name}</div>{ra_club_h}{r_bio_h}{r_ig_h}</div>"
+                    f"<div style='background:#161b26;border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:4px 7px;font-size:10px;font-weight:900;color:#e5c158;'>VS</div>"
+                    f"<div style='background:linear-gradient(270deg,rgba(37,99,235,0.22) 0%,rgba(37,99,235,0.06) 100%);border-right:3.5px solid #3b82f6;border-radius:8px;padding:7px 9px;text-align:right;min-width:0;'>"
+                    f"<div style='font-size:8.5px;color:#60a5fa;font-weight:900;letter-spacing:0.5px;'>BLUE CORNER 🟦</div>"
+                    f"<div style='font-size:14px;font-weight:900;color:#fff;line-height:1.15;margin-top:2px;word-break:break-word;'>{bb_name}</div>{bb_club_h}{b_bio_h}{b_ig_h}</div>"
                     f"</div>"
-                    f"<div style='font-size:11px;color:#94a3b8;text-align:center;'>{meta_txt}</div>"
+                    f"<div style='font-size:11px;color:#94a3b8;text-align:center;font-weight:600;'>⚖️ {meta_txt}</div>"
                     f"{bspon_html}{crowd_bar_h}{hype_bar_h}"
                     f"</div>",
                     unsafe_allow_html=True,
