@@ -723,16 +723,18 @@ if active_mode == "🏟️ Shows":
         with st.expander("🎛️ Already Have a Show Pack? Log In to Ringside Control", expanded=True):
             with st.form("club_host_quick_login"):
                 hc1, hc2, hc3 = st.columns(3)
-                h_lg = hc1.text_input("Show / Club Code", placeholder="e.g. WITHAMABC").strip().upper()
-                h_u = hc2.text_input("Host Nickname", placeholder="e.g. CoachDave").strip()
-                h_p = hc3.text_input("Host PIN", type="password").strip()
+                h_lg = hc1.text_input("Show Code (Optional)", placeholder="e.g. WITHAMABC").strip().upper()
+                h_u = hc2.text_input("Host Nickname *", placeholder="e.g. CoachDave").strip()
+                h_p = hc3.text_input("Host PIN *", type="password").strip()
                 if st.form_submit_button("🔓 Open Ringside Host Control", type="primary", use_container_width=True):
-                    lo = all_leagues.get(h_lg) if not is_system_league(h_lg) else None
                     _, saved_pins = find_existing_nickname(h_u, all_picks, all_leagues)
-                    if not lo or lo.get("creator_username", "").lower() != h_u.lower() or not check_pw(h_p, saved_pins):
-                        st.error("🔒 Could not verify Show Code, Host Nickname, or PIN.")
+                    host_lgs = sorted([k for k, v in all_leagues.items() if not is_system_league(k) and str(v.get("creator_username") or "").strip().lower() == h_u.lower()])
+                    target_lg = h_lg if (h_lg and h_lg in host_lgs) else (host_lgs[-1] if (not h_lg and host_lgs) else "")
+                    lo = all_leagues.get(target_lg) if target_lg else None
+                    if not lo or not check_pw(h_p, saved_pins):
+                        st.error("🔒 Could not verify Host Nickname, PIN, or Show Code.")
                     else:
-                        st.session_state["active_user"], st.session_state["active_pw"], st.session_state["active_league"], st.session_state["active_invite"], st.session_state["profile_confirmed"] = h_u, h_p, h_lg, lo.get("invite_code", ""), True
+                        st.session_state["active_user"], st.session_state["active_pw"], st.session_state["active_league"], st.session_state["active_invite"], st.session_state["profile_confirmed"] = h_u, h_p, target_lg, lo.get("invite_code", ""), True
                         st.rerun()
 
     render_promoter_info_page(all_leagues)
