@@ -8,6 +8,7 @@ def inject_mobile_css():
 
         html, body, [class*="css"] {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden !important;
         }
         .block-container {
             padding-top: 0.7rem !important;
@@ -67,31 +68,23 @@ def inject_mobile_css():
             line-height: 1.25;
         }
 
-        /* Keep 4-Column Nav Bar Side-by-Side on Mobile & Desktop */
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(4):last-child) {
+        /* Gold Theme & Flexible Mobile Wrapping for Segmented Controls & Pills */
+        div[data-baseweb="button-group"] {
             display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
+            flex-wrap: wrap !important;
             gap: 6px !important;
+            width: 100% !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(4):last-child) > div[data-testid="stColumn"] {
-            flex: 1 1 0% !important;
-            width: 25% !important;
-            min-width: 0 !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(4):last-child) button {
-            padding: 6px 4px !important;
-            font-size: 12.5px !important;
-            white-space: nowrap !important;
-        }
-
-        /* Gold Theme for Segmented Controls & Pills */
         div[data-baseweb="button-group"] button {
+            flex: 1 1 auto !important;
             background: #0f131d !important;
             color: #cbd5e1 !important;
             border: 1px solid #232a3b !important;
             border-radius: 10px !important;
             font-weight: 700 !important;
+            min-height: 42px !important;
+            padding: 6px 10px !important;
+            white-space: nowrap !important;
         }
         div[data-baseweb="button-group"] button[aria-checked="true"],
         div[data-baseweb="button-group"] button[aria-pressed="true"] {
@@ -188,10 +181,37 @@ def inject_mobile_css():
         }
 
         /* Touch-Friendly Buttons */
-        button[kind="primary"], button[kind="secondary"] {
+        button[kind="primary"], button[kind="secondary"],
+        div[data-testid="stLinkButton"] a,
+        div[data-testid="stDownloadButton"] button {
             border-radius: 10px !important;
             font-weight: 800 !important;
-            min-height: 40px !important;
+            min-height: 44px !important;
+        }
+
+        /* Mobile-First Screen Optimization */
+        @media (max-width: 640px) {
+            .block-container {
+                padding-left: 0.65rem !important;
+                padding-right: 0.65rem !important;
+                padding-top: 0.55rem !important;
+            }
+            div[data-testid="stHorizontalBlock"] {
+                gap: 0.45rem !important;
+            }
+            div[data-testid="stButton"] button,
+            div[data-testid="stLinkButton"] a,
+            div[data-testid="stDownloadButton"] button {
+                font-size: 13px !important;
+                padding: 8px 10px !important;
+            }
+            .fighter-name {
+                font-size: 13.5px !important;
+            }
+            .bout-split {
+                padding: 8px 7px !important;
+                gap: 6px !important;
+            }
         }
         </style>
         """,
