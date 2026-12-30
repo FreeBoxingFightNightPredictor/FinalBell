@@ -647,64 +647,64 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     render_social_share_grid(slip_txt, share_u)
 def render_promoter_info_page(all_leagues):
-    info_url = f"{APP_SHARE_URL.rstrip('/')}/?view=info"
-    flyer_pdf = build_club_info_flyer_pdf_bytes(info_url)
-    st.download_button(
-        "📥 Download Club Info Flyer (.pdf) — Share With Committee & Coaches",
-        flyer_pdf,
-        "Final_Bell_Club_Free_Pack_Flyer.pdf",
-        "application/pdf",
-        use_container_width=True,
-    )
-
-    st.markdown("### 🎁 Everything Included in Your Free Fight Night Pack")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown(
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📱 1. Live QR Running Order &amp; Ring Status</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Fans scan a QR code with no app download. Your <strong>Main Event stays pinned #1</strong>, <strong>🔴 IN RING NOW</strong> flashes live, and walk-in bouts or scratches update every phone in 8 seconds.</div>"
-            "</div>"
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>👏 2. Crowd Voting, Cheers &amp; Fight of the Night</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Spectators vote <em>Back Red / Back Blue</em>, tap to cheer their gym's boxers, and cast a live vote for <strong>🏆 Crowd Fight of the Night</strong> ready for your trophy presentation.</div>"
-            "</div>"
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Coach &amp; Corner Live Queue + Weigh-In Checklist</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Coaches open the live <strong>Corner Queue</strong> on any phone to see <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
-            "</div>"
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🖨️ 4. Print-Ready A4 Posters &amp; Bar Table Cards</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Download custom-branded <strong>A4 QR Wall Posters (.pdf)</strong> for entrance doors and <strong>Table / Bar Cards (.png)</strong> featuring your club badge and sponsor logos.</div>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.markdown(
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🤝 5. Show Sponsors &amp; Individual Bout Sponsors</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Sell individual <strong>Bout Sponsorships</strong> (e.g. <em>\"Bout 4 Sponsored by Local Garage\"</em>) plus up to <strong>5 clickable banner sponsors</strong>—helping clubs raise £300–£500+ to cover show costs.</div>"
-            "</div>"
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📲 6. Shareable Boxer \"Fighting Tonight\" Graphics</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Generate 1080×1080 Instagram &amp; WhatsApp promo cards for every boxer on the card—complete with their corner, bout number, and your show's live QR code.</div>"
-            "</div>"
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📺 7. Venue Big-Screen TV &amp; Free Predictor League</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Put the live leaderboard on any venue TV or projector while fans compete in a free skill-based predictor on your card.</div>"
-            "</div>"
-            "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
-            "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🏛️ 8. Club Season Record &amp; Morning-After Recap</div>"
-            "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Get a permanent <strong>Club Archive Page</strong> tracking your season Win–Loss record plus a 1-tap downloadable <strong>Official Results Graphic (.png)</strong> for social media.</div>"
-            "</div>",
-            unsafe_allow_html=True,
+    with st.expander("🎁 Everything Included in Your Free Fight Night Pack & Info Flyer", expanded=False):
+        info_url = f"{APP_SHARE_URL.rstrip('/')}/?view=info"
+        flyer_pdf = build_club_info_flyer_pdf_bytes(info_url)
+        st.download_button(
+            "📥 Download Club Info Flyer (.pdf) — Share With Committee & Coaches",
+            flyer_pdf,
+            "Final_Bell_Club_Free_Pack_Flyer.pdf",
+            "application/pdf",
+            use_container_width=True,
         )
 
-    st.markdown("### ⚡ How It Works in 3 Simple Steps")
-    s1, s2, s3 = st.columns(3)
-    s1.info("**Step 1: Send or Paste Your Card**\nUpload a bout sheet photo, paste your matchups, or launch your own club card instantly.")
-    s2.info("**Step 2: Share QR & Boxer Cards**\nPrint your A4 posters & table cards, and send boxers their custom *Fighting Tonight* promo graphics.")
-    s3.info("**Step 3: Tap Results Ringside**\nControl the ring status, weigh-in checklist, and official results in 2 seconds from any phone.")
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown(
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📱 1. Live QR Running Order &amp; Ring Status</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Fans scan a QR code with no app download. Your <strong>Main Event stays pinned #1</strong>, <strong>🔴 IN RING NOW</strong> flashes live, and walk-in bouts or scratches update every phone in 8 seconds.</div>"
+                "</div>"
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>👏 2. Crowd Voting, Cheers &amp; Fight of the Night</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Spectators vote <em>Back Red / Back Blue</em>, tap to cheer their gym's boxers, and cast a live vote for <strong>🏆 Crowd Fight of the Night</strong> ready for your trophy presentation.</div>"
+                "</div>"
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🎽 3. Coach &amp; Corner Live Queue + Weigh-In Checklist</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Coaches open the live <strong>Corner Queue</strong> on any phone to see <em>In Ring Now</em>, <em>Gloving Up</em>, and <em>Warming Up</em>—plus a private host checklist for weights, medicals &amp; gloves.</div>"
+                "</div>"
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🖨️ 4. Print-Ready A4 Posters &amp; Bar Table Cards</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Download custom-branded <strong>A4 QR Wall Posters (.pdf)</strong> for entrance doors and <strong>Table / Bar Cards (.png)</strong> featuring your club badge and sponsor logos.</div>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+        with c2:
+            st.markdown(
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🤝 5. Show Sponsors &amp; Individual Bout Sponsors</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Sell individual <strong>Bout Sponsorships</strong> (e.g. <em>\"Bout 4 Sponsored by Local Garage\"</em>) plus up to <strong>5 clickable banner sponsors</strong>—helping clubs raise £300–£500+ to cover show costs.</div>"
+                "</div>"
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📲 6. Shareable Boxer \"Fighting Tonight\" Graphics</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Generate 1080×1080 Instagram &amp; WhatsApp promo cards for every boxer on the card—complete with their corner, bout number, and your show's live QR code.</div>"
+                "</div>"
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>📺 7. Venue Big-Screen TV &amp; Free Predictor League</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Put the live leaderboard on any venue TV or projector while fans compete in a free skill-based predictor on your card.</div>"
+                "</div>"
+                "<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:12px;padding:12px;margin-bottom:8px;'>"
+                "<div style='font-size:14px;font-weight:900;color:#e5c158;'>🏛️ 8. Club Season Record &amp; Morning-After Recap</div>"
+                "<div style='font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4;'>Get a permanent <strong>Club Archive Page</strong> tracking your season Win–Loss record plus a 1-tap downloadable <strong>Official Results Graphic (.png)</strong> for social media.</div>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
+        st.markdown("#### ⚡ How It Works in 3 Simple Steps")
+        s1, s2, s3 = st.columns(3)
+        s1.info("**Step 1: Send or Paste Your Card**\nUpload a bout sheet photo, paste your matchups, or launch your own club card instantly.")
+        s2.info("**Step 2: Share QR & Boxer Cards**\nPrint your A4 posters & table cards, and send boxers their custom *Fighting Tonight* promo graphics.")
+        s3.info("**Step 3: Tap Results Ringside**\nControl the ring status, weigh-in checklist, and official results in 2 seconds from any phone.")
 
     st.markdown("### 👀 Try the Live Spectator Card & Request Your Free Pack")
     render_concierge_setup_box(all_leagues, key_prefix="info_page", show_banner=False)
