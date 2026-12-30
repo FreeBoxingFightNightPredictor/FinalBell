@@ -314,12 +314,14 @@ def render_fighter_profile_page(all_leagues):
                         f"Profile Link: {APP_SHARE_URL.rstrip('/')}/?view=fighter&id={item['id']}"
                     )
                     send_admin_alert_email(f"🔔 Bout Offer for {item.get('name')} from {off_org}", offer_body)
+                    priv_e = str(item.get("priv_email") or "").strip()
                     raw_c = str(item.get("contact") or "").strip()
-                    if "@" in raw_c and not raw_c.startswith("@"):
+                    target_e = priv_e if "@" in priv_e else (raw_c if ("@" in raw_c and not raw_c.startswith("@")) else "")
+                    if target_e:
                         send_admin_alert_email(
                             f"🔔 New Bout Offer for {item.get('name')} from {off_org}",
                             f"Hi {item.get('org')},\n\nYou've received a new bout enquiry on Final Bell Ringside!\n\n{offer_body}",
-                            to_override=raw_c,
+                            to_override=target_e,
                         )
                     st.success(f"✅ Bout offer sent! {item.get('org')} / Final Bell will reply to **{off_contact}**.")
 
@@ -380,6 +382,7 @@ def render_matchmaking_board(all_leagues):
             c7, c8 = st.columns(2)
             f_contact = c7.text_input("Public Contact (Optional — leave blank if private)", placeholder="e.g. 07700900123 or @witham_abc").strip() or "Private"
             f_pin = c8.text_input("4-Digit Removal PIN *", max_chars=8, placeholder="e.g. 1234 (to remove when matched)").strip()
+            f_priv_email = st.text_input("Private Email for Bout Offers (Never shown publicly)", placeholder="e.g. coach@withamabc.co.uk (auto-forwards bout offers to your inbox)").strip()[:80]
             f_notes = st.text_input("Extra Details (Age group, travel willingness, purse/expenses):", placeholder="e.g. Senior 21yo • Happy to travel 60 miles • Medical card in date").strip()[:160]
 
             c9, c10 = st.columns(2)
@@ -410,6 +413,7 @@ def render_matchmaking_board(all_leagues):
                         "weight": f_wt[:35],
                         "exp": f_exp[:40],
                         "contact": f_contact[:60],
+                        "priv_email": f_priv_email,
                         "ig": f_ig,
                         "tiktok": f_tk,
                         "extra_url": f_ex_url,
