@@ -11,7 +11,7 @@ SUPABASE_URL = st.secrets.get("SUPABASE_URL", os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = st.secrets.get("SUPABASE_KEY", os.environ.get("SUPABASE_KEY", "")).strip()
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if (SUPABASE_URL and SUPABASE_KEY) else None
 
-SYSTEM_LEAGUE_PREFIXES = ("REQ_", "ODDS_CACHE")
+SYSTEM_LEAGUE_PREFIXES = ("REQ_", "ODDS_CACHE", "MATCHMAKING_BOARD")
 
 
 def is_system_league(league_code):
@@ -80,8 +80,6 @@ def unpack_pin_and_recovery(stored_val):
         p_part, r_part = s.split("|REC:", 1)
         return p_part.strip(), r_part.strip()
     return s, ""
-
-
 def check_pw(raw_pw, saved_pins):
     if not raw_pw or not saved_pins:
         return False
@@ -173,8 +171,6 @@ def record_league_member(league_code, username, all_leagues, packed_pw=""):
     if new_str != raw_m:
         supabase.table("leagues").update({"members": new_str}).eq("league_name", league_code).execute()
         clear_db_cache()
-
-
 def get_user_local_leagues(username, all_picks, all_leagues):
     low = str(username or "").strip().lower()
     if not low:
@@ -211,7 +207,7 @@ def get_league_roster(league_code, all_leagues, all_picks):
 
     _add(lg.get("creator_username"))
     for t in _split_member_tokens(lg.get("members")):
-        if t.startswith(("NOTE:", "PRMREQ:", "LIVE:")):
+        if t.startswith(("NOTE:", "PRMREQ:", "LIVE:", "SHOWSTATE:", "MMDATA:")):
             continue
         if t.startswith("AUTH:") and len(t.split(":", 2)) >= 2:
             _add(t.split(":", 2)[1])
