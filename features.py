@@ -21,7 +21,7 @@ from media import (
     unpack_league_branding, get_all_sponsors, generate_qr_png_bytes,
     build_qr_flyer_pdf_bytes, build_table_tent_png_bytes, build_show_recap_png_bytes,
     build_boxer_promo_png_bytes, build_club_info_flyer_pdf_bytes,
-    build_launch_pack_zip_bytes, build_whatsapp_url,
+    build_main_event_poster_png_bytes, build_launch_pack_zip_bytes, build_whatsapp_url,
     _load_font, _round_paste,
 )
 from auth_db import (
@@ -1515,11 +1515,6 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
 
                         supabase.table("leagues").delete().eq("league_name", sel_req).execute()
                         clear_db_cache()
-                            if club_rows:
-                                supabase.table("fights").insert(club_rows).execute()
-
-                        supabase.table("leagues").delete().eq("league_name", sel_req).execute()
-                        clear_db_cache()
                         join_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'card', 'league': new_lg_code})}"
                         magic_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'league': new_lg_code, 'host': new_host_u, 'key': new_host_pin})}"
                         bs_lnk = f"{APP_SHARE_URL}/?{urllib.parse.urlencode({'view': 'backstage', 'league': new_lg_code})}"
@@ -1569,53 +1564,57 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
                         zip_out = build_launch_pack_zip_bytes(new_lg_code, org_disp, r_meta.get("date", ""), r_prize, join_lnk, r_clogo, r_spon, r_slogo, me_r, me_b)
                         st.session_state["prm_built_pack"] = {"code": new_lg_code, "email": req_email, "emailed": False, "subj": subj, "body": email_body, "html_body": html_email, "join_link": join_lnk, "magic_link": magic_lnk, "bs_link": bs_lnk, "tv_link": tv_lnk, "pdf": pdf_out, "tent": tent_out, "me_poster": me_out, "zip": zip_out}
                         st.rerun()
-                if b_del.form_submit_button("🗑️ Dismiss Request", use_container_width=True) and supabase:
-            if st.button(f"🗑️ Delete {sel_l} League", use_container_width=True) and supabase:
-                supabase.table("picks").delete().eq("league_code", sel_l).execute()
-                supabase.table("leagues").delete().eq("league_name", sel_l).execute()
-                clear_db_cache()
-                st.rerun()
-        else:
-            st.info("No private leagues created yet.")
+             if b_del.form_submit_button("🗑️ Dismiss Request", use_container_width=True) and supabase:
+                 supabase.table("leagues").delete().eq("league_name", sel_req).execute()
+                 clear_db_cache()
+                 st.rerun()
+     elif "prm_built_pack" not in st.session_state:
+         st.info("No pending Show Programme requests right now.")
 
-    elif adm_sec == "👥 Players":
-        users_map = {}
-        for p in all_picks:
-            u = str(p.get("username") or "").strip()
-            if u:
-                users_map.setdefault(u.lower(), u)
-        for lc, lg in all_leagues.items():
-            if str(lc or "").strip().upper().startswith(("REQ_", "ODDS_CACHE")):
-                continue
-            cu = str(lg.get("creator_username") or "").strip()
-            if cu and not re.fullmatch(r"[0-9a-f]{16,}", cu.lower()) and cu.lower() not in {"system", "admin", "global"}:
-                users_map.setdefault(cu.lower(), cu)
-            for t in re.split(r"[|,]", str(lg.get("members") or "")):
-                t = t.strip()
-                if not t or t.startswith(("NOTE:", "PRMREQ:", "LIVE:", "UPDATED:", "SHOWSTATE:")):
-                    continue
-                if t.startswith("AUTH:"):
-                    parts = t.split(":", 2)
-                    u = parts[1].strip() if len(parts) >= 2 else ""
-                elif t.startswith("MEMBER:"):
-                    u = t.split(":", 1)[1].strip()
-                else:
-                    u = t
-                if u and ":" not in u and not re.fullmatch(r"[0-9a-f]{16,}", u.lower()) and u.lower() not in {"system", "admin", "global"}:
-                    users_map.setdefault(u.lower(), u)
+ elif adm_sec.startswith("🥊 Matchmaking"):
+     st.caption(f"Manage all **{len(mm_items)}** active Fight-Ready Boxers & Open Show Slots on the UK Matchmaking Board.")
+     if mm_items:
+         sel_mm_adm = st.selectbox(
+             "Select Listing to Edit or Remove:",
+             mm_items,
+             format_func=lambda x: f"[{'🟢 BOXER' if x.get('kind')=='BOXER' else '📢 SHOW'}] {x.get('name')} • {x.get('weight')} ({x.get('org')})",
+             key="adm_mm_sel",
+         )
+         with st.form("adm_mm_edit_form"):
+             mc1, mc2 = st.columns(2)
+             m_nm = mc1.text_input("Boxer / Show Name", value=sel_mm_adm.get("name", "")).strip()
+             m_org = mc2.text_input("Gym / Club / Venue", value=sel_mm_adm.get("org", "")).strip()
+             mc3, mc4 = st.columns(2)
+             m_wt = mc3.text_input("Weight (kg / Division)", value=sel_mm_adm.get("weight", "")).strip()
+             m_exp = mc4.text_input("Experience / Date", value=sel_mm_adm.get("exp", "")).strip()
+             mc5, mc6 = st.columns(2)
+             m_cd = mc5.text_input("Ruleset / Code", value=sel_mm_adm.get("code", "")).strip()
+             m_rg = mc6.text_input("UK Region", value=sel_mm_adm.get("region", "")).strip()
+             m_ct = st.text_input("Contact (WhatsApp / @IG / Email)", value=sel_mm_adm.get("contact", "")).strip()
+             m_nt = st.text_input("Notes", value=sel_mm_adm.get("notes", "")).strip()
+             b_msv, b_mdl = st.columns(2)
+             if b_msv.form_submit_button("💾 Save Listing Changes", type="primary", use_container_width=True):
+                 for it in mm_items:
+                     if it.get("id") == sel_mm_adm.get("id"):
+                         it.update({"name": m_nm, "org": m_org, "weight": m_wt, "exp": m_exp, "code": m_cd, "region": m_rg, "contact": m_ct, "notes": m_nt})
+                 _save_mm_listings(mm_items)
+                 st.success("✅ Listing updated!")
+                 st.rerun()
+             if b_mdl.form_submit_button("🗑️ Delete / Mark Matched", use_container_width=True):
+                 _save_mm_listings([x for x in mm_items if x.get("id") != sel_mm_adm.get("id")])
+                 st.success("✅ Listing removed!")
+                 st.rerun()
+     else:
+         st.info("No active matchmaking listings right now.")
 
-        all_users = sorted(users_map.values(), key=lambda x: x.lower())
-        if all_users:
-            st.caption(f"Total registered players: **{len(all_users)}** (including accounts with 0 picks)")
-            pu = st.selectbox("Select Player:", all_users, key="adm_u_sel")
-            u_cnt = sum(1 for p in all_picks if str(p.get("username") or "").strip().lower() == pu.lower())
-            st.info(f"**{pu}** • Locked-in picks across all leagues: **{u_cnt}** {'(No picks yet)' if u_cnt == 0 else ''}")
-            new_pin = st.text_input("New PIN (4+ chars)", type="password", key="adm_u_npin").strip()
-            uc1, uc2 = st.columns(2)
-            if uc1.button("💾 Reset Player PIN", type="primary", use_container_width=True) and len(new_pin) >= 4:
-                update_user_credentials_everywhere(pu, pack_pin_and_recovery(new_pin), all_leagues)
-                st.success(f"✅ PIN updated for {pu}!")
-            if uc2.button("🗑️ Delete Player Account & Picks", use_container_width=True) and supabase:
+ elif adm_sec == "🏢 Leagues":
+     priv_lgs = [k for k in sorted(all_leagues.keys()) if not is_system_league(k)]
+     if priv_lgs:
+         sel_l = st.selectbox("Select Private League:", priv_lgs, key="adm_lg_sel")
+         l_obj = all_leagues[sel_l]
+         roster = get_league_roster(sel_l, all_leagues, all_picks)
+         st.info(f"**Host:** {l_obj.get('creator_username')} • **Invite Code:** `{l_obj.get('invite_code')}` • **Members ({len(roster)}):** {', '.join(roster) or 'None yet'}")
+         if st.button(f"🗑️ Delete {sel_l} League", use_container_width=True) and supabase:
                 supabase.table("picks").delete().ilike("username", pu).execute()
                 for lc, lg in all_leagues.items():
                     if str(lc or "").strip().upper().startswith(("REQ_", "ODDS_CACHE")):
