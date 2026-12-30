@@ -191,17 +191,96 @@ if qp_view == "card":
         if not card_bouts:
             st.info("No bouts published on this show programme yet.")
         else:
+            active_bouts = [b for b in card_bouts if b["status"] != "CANCELLED"]
+            fin_count = sum(1 for b in active_bouts if b["status"] == "FINISHED")
+            tot_active = len(active_bouts)
+            prog_pct = int((fin_count / tot_active) * 100) if tot_active else 0
+            in_ring_id = show_st.get("in_ring", "")
+            in_ring_bout = next((b for b in card_bouts if b["id"] == in_ring_id and b["status"] == "OPEN"), None)
+
+            # 1. Live Show Progress Bar
+            st.markdown(
+                f"<div style='background:#0b0e14;border:1px solid #1e2536;border-radius:10px;padding:7px 10px;margin-bottom:8px;'>"
+                f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;margin-bottom:4px;'>"
+                f"<span style='color:#e5c158;'>📊 SHOW PROGRESS: {fin_count} OF {tot_active} BOUTS FINISHED</span>"
+                f"<span style='color:#94a3b8;'>{max(0, tot_active - fin_count)} LEFT</span></div>"
+                f"<div style='height:6px;background:#1e293b;border-radius:99px;overflow:hidden;'>"
+                f"<div style='width:{prog_pct}%;height:100%;background:linear-gradient(90deg,#dc2626,#d4af37);'></div></div></div>",
+                unsafe_allow_html=True,
+            )
+
+            # 2. Pinned "IN RING NOW" Top Spotlight Card
+            if in_ring_bout:
+                ir_id = in_ring_bout["id"]
+                ir_w, ir_spon = extract_bout_sponsor(in_ring_bout.get("weight_class"))
+                ir_w = re.sub(r"\[2X\]", "", ir_w, flags=re.I).strip()
+                ir_ch = show_st.setdefault("cheers", {}).setdefault(ir_id, {"r": 0, "b": 0})
+                ir_cr, ir_cb = int(ir_ch.get("r", 0)), int(ir_ch.get("b", 0))
+                ir_tot_ch = max(1, ir_cr + ir_cb)
+                ir_rp = round((ir_cr / ir_tot_ch) * 100) if (ir_cr + ir_cb) > 0 else 50
+                ir_bp = 100 - ir_rp
+                st.markdown(
+                    f"<div style='background:linear-gradient(135deg,#2b0909 0%,#120d14 60%,#0a1326 100%);border:2px solid #ef4444;border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 0 16px rgba(239,68,68,0.28);'>"
+                    f"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>"
+                    f"<span style='background:#dc2626;color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:900;letter-spacing:0.6px;'>🔴 IN THE RING RIGHT NOW</span>"
+                    f"<span style='font-size:10.5px;font-weight:800;color:#fde68a;'>{ir_w or in_ring_bout.get('event_name', '')}</span></div>"
+                    f"<div class='bout-split' style='margin:2px 0 6px 0;'>"
+                    f"<div class='corner-red'><div class='corner-tag-r'>🟥 Red Corner</div><div class='fighter-name'>{in_ring_bout['fighter_a']}</div></div>"
+                    f"<div class='vs-badge'>VS</div>"
+                    f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{in_ring_bout['fighter_b']}</div></div></div>"
+                    f"<div style='display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;color:#e2e8f0;margin-bottom:2px;'>"
+                    f"<span>🔥 RED CHEERS: {ir_cr}</span><span>CROWD HYPE METER</span><span>{ir_cb} :BLUE CHEERS 🔥</span></div>"
+                    f"<div style='display:flex;height:6px;border-radius:4px;overflow:hidden;background:#1e2536;'>"
+                    f"<div style='width:{ir_rp}%;background:#ef4444;'></div><div style='width:{ir_bp}%;background:#3b82f6;'></div></div>"
+                    f"{(f'<div style=\"margin-top:5px;text-align:center;font-size:10.5px;font-weight:800;color:#e5c158;\">🤝 {ir_spon}</div>' if ir_spon else '')}"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+                if cd_lg != "GLOBAL" and supabase:
+                    sp1, sp2 = st.columns(2)
+                    if sp1.button(f"👏 Cheer {in_ring_bout['fighter_a']} ({ir_cr})", key=f"spot_r_{cd_lg}_{ir_id}", type="primary", use_container_width=True):
+                        ir_ch["r"] = ir_cr + 1
+                        save_show_state(cd_lg, l_live, show_st)
+                        st.rerun()
+                    if sp2.button(f"👏 Cheer {in_ring_bout['fighter_b']} ({ir_cb})", key=f"spot_b_{cd_lg}_{ir_id}", type="primary", use_container_width=True):
+                        ir_ch["b"] = ir_cb + 1
+                        save_show_state(cd_lg, l_live, show_st)
+                        st.rerun()
+
+            # 3. Instant Filter Pills & Boxer / Gym Search
+            flt_bar = st.segmented_control(
+                "Filter Bouts:",
+                [f"All ({len(card_bouts)})", "⏳ Upcoming", f"✅ Results ({fin_count})"],
+                default=f"All ({len(card_bouts)})",
+                key=f"cd_flt_{cd_lg}",
+                label_visibility="collapsed",
+            ) or f"All ({len(card_bouts)})"
+            q_boxer = st.text_input(
+                "Search boxer or gym:",
+                placeholder="🔍 Find boxer or club name...",
+                key=f"cd_search_{cd_lg}",
+                label_visibility="collapsed",
+            ).strip().lower()
+
             open_indices = [i for i, b in enumerate(card_bouts) if b["status"] == "OPEN"]
             next_up_idx = open_indices[-1] if (open_indices and len(open_indices) < len(card_bouts)) else None
             mid_break = len(card_bouts) // 2 if len(card_bouts) >= 6 else -1
-            in_ring_id = show_st.get("in_ring", "")
             iv_banner = show_st.get("interval") or "🛎️ 15-MIN INTERVAL • BAR & RINGSIDE RAFFLE DRAW"
             votes_map = show_st.setdefault("votes", {})
             cheers_map = show_st.setdefault("cheers", {})
             user_voted = st.session_state.setdefault(f"cd_voted_{cd_lg}", {})
 
+            shown_bouts = 0
             for idx, bf in enumerate(card_bouts):
-                if idx == mid_break:
+                if flt_bar.startswith("⏳") and bf["status"] != "OPEN":
+                    continue
+                if flt_bar.startswith("✅") and bf["status"] != "FINISHED":
+                    continue
+                if q_boxer and q_boxer not in f"{bf['fighter_a']} {bf['fighter_b']} {bf.get('weight_class', '')} {bf.get('event_name', '')}".lower():
+                    continue
+                shown_bouts += 1
+
+                if idx == mid_break and flt_bar.startswith("All") and not q_boxer:
                     st.markdown(
                         f"<div style='background:linear-gradient(90deg,#1a150b 0%,#261c0d 100%);border:1px dashed rgba(212,175,55,0.55);border-radius:10px;padding:6px 10px;margin:6px 0;text-align:center;font-size:11px;font-weight:800;color:#fde68a;'>"
                         f"{iv_banner}"
@@ -253,6 +332,25 @@ if qp_view == "card":
                         f"<div style='width:{rp}%;background:#dc2626;'></div>"
                         f"<div style='width:{bp}%;background:#2563eb;'></div></div></div>"
                     )
+
+                # 4. Live Red vs. Blue Crowd Cheer & Hype Meter
+                ch_rec = cheers_map.setdefault(bid, {"r": 0, "b": 0})
+                cr, cb = int(ch_rec.get("r", 0)), int(ch_rec.get("b", 0))
+                hype_bar_h = ""
+                if (cr + cb) > 0:
+                    hrp = round((cr / (cr + cb)) * 100)
+                    hbp = 100 - hrp
+                    hype_bar_h = (
+                        f"<div style='margin-top:5px;'>"
+                        f"<div style='display:flex;justify-content:space-between;font-size:9px;font-weight:800;margin-bottom:2px;'>"
+                        f"<span style='color:#fca5a5;'>👏 {cr}</span>"
+                        f"<span style='color:#e5c158;'>CROWD HYPE METER</span>"
+                        f"<span style='color:#93c5fd;'>{cb} 👏</span></div>"
+                        f"<div style='display:flex;height:4px;border-radius:4px;overflow:hidden;background:#1e2536;'>"
+                        f"<div style='width:{hrp}%;background:#ef4444;'></div>"
+                        f"<div style='width:{hbp}%;background:#3b82f6;'></div></div></div>"
+                    )
+
                 f_prof = (show_st.get("fighters") or {}).get(bid, {})
                 r_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['rbio']}</div>" if f_prof.get("rbio") else ""
                 b_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['bbio']}</div>" if f_prof.get("bbio") else ""
@@ -273,7 +371,7 @@ if qp_view == "card":
                     f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{bf['fighter_b']}</div>{b_bio_h}{b_ig_h}</div>"
                     f"</div>"
                     f"<div style='font-size:11px;color:#94a3b8;text-align:center;'>{meta_txt}</div>"
-                    f"{bspon_html}{crowd_bar_h}"
+                    f"{bspon_html}{crowd_bar_h}{hype_bar_h}"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
@@ -281,8 +379,6 @@ if qp_view == "card":
                     tix_u = f_prof["tix"] if f_prof["tix"].startswith(("http://", "https://")) else "https://" + f_prof["tix"]
                     st.link_button("🎟️ Buy Tickets / Support Fighter", tix_u, use_container_width=True)
                 if cd_lg != "GLOBAL" and supabase:
-                    ch_rec = cheers_map.setdefault(bid, {"r": 0, "b": 0})
-                    cr, cb = int(ch_rec.get("r", 0)), int(ch_rec.get("b", 0))
                     if bf["status"] == "OPEN":
                         u_side = user_voted.get(bid)
                         ac1, ac2, ac3, ac4 = st.columns([1.3, 1.3, 0.8, 0.8])
@@ -322,6 +418,9 @@ if qp_view == "card":
                             ch_rec["b"] = cb + 1
                             save_show_state(cd_lg, l_live, show_st)
                             st.rerun()
+
+            if shown_bouts == 0:
+                st.info("No bouts match your current filter or search.")
 
             if cd_lg != "GLOBAL" and len(card_bouts) >= 2 and supabase:
                 with st.expander("🏆 Vote Crowd Fight of the Night", expanded=False):
