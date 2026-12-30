@@ -766,12 +766,17 @@ else:
     TABS = ["🥊 Card", "📋 Slip", "🏆 Table", "🏟️ Host"]
     if "nav_tab" not in st.session_state or st.session_state["nav_tab"] not in TABS:
         st.session_state["nav_tab"] = "🥊 Card"
+    picked_sub = st.pills(
+        "Predictor Section:",
+        TABS,
+        default=st.session_state["nav_tab"],
+        key="pred_sub_pills",
+        label_visibility="collapsed",
+    )
+    if picked_sub and picked_sub != st.session_state["nav_tab"]:
+        st.session_state["nav_tab"] = picked_sub
+        st.rerun()
     current_tab = st.session_state["nav_tab"]
-    nav_cols = st.columns(4)
-    for idx, t_lbl in enumerate(TABS):
-        if nav_cols[idx].button(t_lbl, key=f"top_nav_{idx}", type="primary" if current_tab == t_lbl else "secondary", use_container_width=True):
-            st.session_state["nav_tab"] = t_lbl
-            st.rerun()
 
     if current_tab == "🥊 Card":
         if is_logged_in:
