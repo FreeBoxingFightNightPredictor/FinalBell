@@ -699,22 +699,24 @@ st.markdown(
 )
 
 # 3 Front-Page Modes + Discreet Admin Button on Far Right
-MAIN_MODES = ["🏟️ Clubs & Shows", "🥊 Fighter Finder", "🎯 Predictor"]
+MAIN_MODES = ["🏟️ Shows", "🥊 Fighters", "🎯 Predictor"]
 if "next_tab" in st.session_state:
     st.session_state["main_mode"] = "🎯 Predictor"
     st.session_state["nav_tab"] = st.session_state.pop("next_tab")
 if invited_lg:
     st.session_state["main_mode"] = "🎯 Predictor"
 if "main_mode" not in st.session_state or st.session_state["main_mode"] not in MAIN_MODES:
-    st.session_state["main_mode"] = "🏟️ Clubs & Shows"
+    st.session_state["main_mode"] = "🏟️ Shows"
 
-m_cols = st.columns([1.4, 1.4, 1.3, 0.45])
-for idx, m_lbl in enumerate(MAIN_MODES):
-    if m_cols[idx].button(m_lbl, key=f"top_mode_{idx}", type="primary" if st.session_state["main_mode"] == m_lbl else "secondary", use_container_width=True):
-        st.session_state["main_mode"] = m_lbl
-        st.rerun()
-if m_cols[3].button("🔐", key="top_adm_btn", help="Admin Control", use_container_width=True):
-    st.query_params["view"] = "admin"
+picked_mode = st.pills(
+    "Navigation:",
+    MAIN_MODES,
+    default=st.session_state["main_mode"],
+    key="top_mode_pills",
+    label_visibility="collapsed",
+)
+if picked_mode and picked_mode != st.session_state["main_mode"]:
+    st.session_state["main_mode"] = picked_mode
     st.rerun()
 
 active_mode = st.session_state["main_mode"]
