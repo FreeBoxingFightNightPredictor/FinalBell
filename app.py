@@ -452,6 +452,16 @@ if qp_view == "info":
     render_footer()
     st.stop()
 
+if qp_view == "matchmaking":
+    top_m1, top_m2 = st.columns([4, 1.2])
+    top_m1.caption("🥊 **Final Bell • UK Fight-Ready & Matchmaking Hub**")
+    if top_m2.button("🔔 Main App", use_container_width=True):
+        st.query_params.clear()
+        st.rerun()
+    render_matchmaking_board(all_leagues)
+    render_footer()
+    st.stop()
+
 if qp_view == "backstage":
     bs_lg = qp_league if (not is_system_league(qp_league) and qp_league in all_leagues) else "GLOBAL"
     if "bs_sig" not in st.session_state:
