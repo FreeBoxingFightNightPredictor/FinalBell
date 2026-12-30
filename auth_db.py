@@ -37,7 +37,7 @@ def clear_db_cache():
     load_data.clear()
 
 
-def send_admin_alert_email(subject, body, to_override="", pdf_bytes=None, pdf_filename="poster.pdf", extra_attachment=None):
+def send_admin_alert_email(subject, body, to_override="", pdf_bytes=None, pdf_filename="poster.pdf", extra_attachment=None, html_body=""):
     sender = str(st.secrets.get("NOTIFY_EMAIL", st.secrets.get("SMTP_USER", os.environ.get("NOTIFY_EMAIL", ""))) or "").strip()
     app_pw = str(st.secrets.get("GMAIL_APP_PASSWORD", st.secrets.get("SMTP_PASS", os.environ.get("GMAIL_APP_PASSWORD", ""))) or "").replace(" ", "").strip()
     recipient = (to_override or sender).strip()
@@ -49,13 +49,15 @@ def send_admin_alert_email(subject, body, to_override="", pdf_bytes=None, pdf_fi
         msg["From"] = f"Final Bell Ringside <{sender}>"
         msg["To"] = recipient
         msg.set_content(body)
+        if html_body:
+            msg.add_alternative(html_body, subtype="html")
         if pdf_bytes:
             msg.add_attachment(pdf_bytes, maintype="application", subtype="pdf", filename=pdf_filename)
         if extra_attachment and len(extra_attachment) == 3:
             att_bytes, att_mime, att_name = extra_attachment
             m_main, m_sub = (att_mime.split("/", 1) if "/" in str(att_mime) else ("application", "octet-stream"))
             msg.add_attachment(att_bytes, maintype=m_main, subtype=m_sub, filename=att_name)
-        with smtplib.SMTP_SSL("smtp." + "gmail.com", 465, timeout=12) as srv:
+        with smtplib.SMTP_SSL("smtp." + "gmail.com", 465, timeout=15) as srv:
             srv.login(sender, app_pw)
             srv.send_message(msg)
         return True
