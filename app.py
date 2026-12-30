@@ -462,6 +462,17 @@ if qp_view == "matchmaking":
     render_footer()
     st.stop()
 
+if qp_view == "admin":
+    top_a1, top_a2 = st.columns([4, 1.2])
+    top_a1.subheader("🔐 Final Bell • Admin Control Centre")
+    if top_a2.button("🔔 Back to App", use_container_width=True):
+        st.query_params.clear()
+        st.rerun()
+    apw_direct = st.text_input("Admin Password", type="password", key="direct_adm_pw")
+    if apw_direct == ADMIN_PASSWORD and supabase:
+        render_full_admin_panel(all_fights, all_leagues, all_picks)
+    st.stop()
+
 if qp_view == "backstage":
     bs_lg = qp_league if (not is_system_league(qp_league) and qp_league in all_leagues) else "GLOBAL"
     if "bs_sig" not in st.session_state:
@@ -671,49 +682,89 @@ st.session_state["active_league"] = active_league
 
 logo_b64 = get_default_brand_logo_b64()
 st.markdown(
-    f"<div style='display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#0b0e14 0%,#1f180c 50%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:12px 18px;margin-bottom:10px;box-shadow:0 4px 20px rgba(0,0,0,0.6), inset 0 0 18px rgba(212,175,55,0.08);'>"
-    f"<div style='position:relative;display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:14px;background:radial-gradient(circle at 30% 25%,#2a200e 0%,#090c12 80%);border:2px solid #d4af37;box-shadow:0 0 14px rgba(212,175,55,0.3);flex-shrink:0;'>"
-    f"<img src='data:image/png;base64,{logo_b64}' style='width:46px;height:46px;object-fit:contain;border-radius:9px;'/>"
+    f"<div style='display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#0b0e14 0%,#1f180c 50%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:12px 18px;margin-bottom:8px;box-shadow:0 4px 20px rgba(0,0,0,0.6), inset 0 0 18px rgba(212,175,55,0.08);'>"
+    f"<div style='position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:14px;background:radial-gradient(circle at 30% 25%,#2a200e 0%,#090c12 80%);border:2px solid #d4af37;box-shadow:0 0 14px rgba(212,175,55,0.3);flex-shrink:0;'>"
+    f"<img src='data:image/png;base64,{logo_b64}' style='width:44px;height:44px;object-fit:contain;border-radius:9px;'/>"
     f"</div>"
     f"<div style='display:flex;flex-direction:column;justify-content:center;line-height:1;'>"
-    f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:42px;font-weight:400;letter-spacing:4px;background:linear-gradient(180deg,#fff9db 0%,#e5c158 50%,#b48312 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 2px 10px rgba(212,175,55,0.22);'>FINAL BELL</div>"
-    f"<div style='font-size:9.5px;font-weight:800;letter-spacing:2.8px;color:#d4af37;text-transform:uppercase;margin-top:3px;'>RINGSIDE PROGRAMME &amp; PREDICTOR</div>"
+    f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:40px;font-weight:400;letter-spacing:4px;background:linear-gradient(180deg,#fff9db 0%,#e5c158 50%,#b48312 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;'>FINAL BELL</div>"
+    f"<div style='font-size:9px;font-weight:800;letter-spacing:2.4px;color:#d4af37;text-transform:uppercase;margin-top:3px;'>FIGHT NIGHT PROGRAMMES • MATCHMAKING • PREDICTOR</div>"
     f"</div></div>",
     unsafe_allow_html=True,
 )
 
-top_q1, top_q2 = st.columns(2)
-top_q1.link_button("🥊 UK Matchmaking Board", f"{APP_SHARE_URL.rstrip('/')}/?view=matchmaking", use_container_width=True)
-top_q2.link_button("🏟️ Clubs & Promoters Info", f"{APP_SHARE_URL.rstrip('/')}/?view=info", use_container_width=True)
-
-if not is_logged_in:
-    if st.button("🔓 Log In / Register", use_container_width=True):
-        st.session_state["next_tab"] = "📋 Slip"
-        st.rerun()
-else:
-    u_bar1, u_bar2 = st.columns([2.6, 1.2])
-    u_bar1.markdown(
-        f"<div style='background:#0b0e14;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:800;color:#e5c158;'>"
-        f"🥊 {active_user} <span style='color:#94a3b8;font-weight:600;'>• {active_league}</span>"
-        f"</div>",
-        unsafe_allow_html=True,
-    )
-    if u_bar2.button("🚪 Log Out", use_container_width=True):
-        st.session_state["profile_confirmed"] = False
-        st.session_state["next_tab"] = "🥊 Card"
-        st.rerun()
-
-TABS = ["🥊 Card", "📋 Slip", "🏆 Table", "🏟️ Host"]
+# 3 Front-Page Modes + Discreet Admin Button on Far Right
+MAIN_MODES = ["🏟️ Clubs & Shows", "🥊 Fighter Finder", "🎯 Predictor"]
 if "next_tab" in st.session_state:
+    st.session_state["main_mode"] = "🎯 Predictor"
     st.session_state["nav_tab"] = st.session_state.pop("next_tab")
-if "nav_tab" not in st.session_state or st.session_state["nav_tab"] not in TABS:
-    st.session_state["nav_tab"] = "🥊 Card"
-current_tab = st.session_state["nav_tab"]
-nav_cols = st.columns(4)
-for idx, t_lbl in enumerate(TABS):
-    if nav_cols[idx].button(t_lbl, key=f"top_nav_{idx}", type="primary" if current_tab == t_lbl else "secondary", use_container_width=True):
-        st.session_state["nav_tab"] = t_lbl
+if invited_lg:
+    st.session_state["main_mode"] = "🎯 Predictor"
+if "main_mode" not in st.session_state or st.session_state["main_mode"] not in MAIN_MODES:
+    st.session_state["main_mode"] = "🏟️ Clubs & Shows"
+
+m_cols = st.columns([1.4, 1.4, 1.3, 0.45])
+for idx, m_lbl in enumerate(MAIN_MODES):
+    if m_cols[idx].button(m_lbl, key=f"top_mode_{idx}", type="primary" if st.session_state["main_mode"] == m_lbl else "secondary", use_container_width=True):
+        st.session_state["main_mode"] = m_lbl
         st.rerun()
+if m_cols[3].button("🔐", key="top_adm_btn", help="Admin Control", use_container_width=True):
+    st.query_params["view"] = "admin"
+    st.rerun()
+
+active_mode = st.session_state["main_mode"]
+
+if active_mode == "🏟️ Clubs & Shows":
+    render_promoter_info_page(all_leagues)
+    st.divider()
+    st.markdown("### 🎛️ Already Have a Show Pack? Log In to Ringside Control")
+    if is_logged_in and active_league != "GLOBAL" and all_leagues.get(active_league, {}).get("creator_username", "").lower() == active_user.lower():
+        render_host_league_manager(active_league, active_user, all_fights, all_leagues, all_picks)
+    else:
+        with st.form("club_host_quick_login"):
+            hc1, hc2, hc3 = st.columns(3)
+            h_lg = hc1.text_input("Show / Club Code", placeholder="e.g. WITHAMABC").strip().upper()
+            h_u = hc2.text_input("Host Nickname", placeholder="e.g. CoachDave").strip()
+            h_p = hc3.text_input("Host PIN", type="password").strip()
+            if st.form_submit_button("🔓 Open Ringside Host Control", type="primary", use_container_width=True):
+                lo = all_leagues.get(h_lg) if not is_system_league(h_lg) else None
+                _, saved_pins = find_existing_nickname(h_u, all_picks, all_leagues)
+                if not lo or lo.get("creator_username", "").lower() != h_u.lower() or not check_pw(h_p, saved_pins):
+                    st.error("🔒 Could not verify Show Code, Host Nickname, or PIN.")
+                else:
+                    st.session_state["active_user"], st.session_state["active_pw"], st.session_state["active_league"], st.session_state["active_invite"], st.session_state["profile_confirmed"] = h_u, h_p, h_lg, lo.get("invite_code", ""), True
+                    st.rerun()
+
+elif active_mode == "🥊 Fighter Finder":
+    render_matchmaking_board(all_leagues)
+
+else:
+    if not is_logged_in:
+        if st.button("🔓 Log In / Register to Save Picks", use_container_width=True):
+            st.session_state["nav_tab"] = "📋 Slip"
+            st.rerun()
+    else:
+        u_bar1, u_bar2 = st.columns([2.6, 1.2])
+        u_bar1.markdown(
+            f"<div style='background:#0b0e14;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:800;color:#e5c158;'>"
+            f"🥊 {active_user} <span style='color:#94a3b8;font-weight:600;'>• {active_league}</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        if u_bar2.button("🚪 Log Out", use_container_width=True):
+            st.session_state["profile_confirmed"] = False
+            st.session_state["nav_tab"] = "🥊 Card"
+            st.rerun()
+
+    TABS = ["🥊 Card", "📋 Slip", "🏆 Table", "🏟️ Host"]
+    if "nav_tab" not in st.session_state or st.session_state["nav_tab"] not in TABS:
+        st.session_state["nav_tab"] = "🥊 Card"
+    current_tab = st.session_state["nav_tab"]
+    nav_cols = st.columns(4)
+    for idx, t_lbl in enumerate(TABS):
+        if nav_cols[idx].button(t_lbl, key=f"top_nav_{idx}", type="primary" if current_tab == t_lbl else "secondary", use_container_width=True):
+            st.session_state["nav_tab"] = t_lbl
+            st.rerun()
 
 if current_tab == "🥊 Card":
     if is_logged_in:
