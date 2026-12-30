@@ -192,6 +192,106 @@ def _build_mm_contact_url(contact_str, prefill_msg):
     if len(digits) >= 10:
         return f"https://wa.me{digits}?text={urllib.parse.quote_plus(prefill_msg)}"
     return ""
+def render_fighter_profile_page(all_leagues):
+    f_id = st.query_params.get("id", "").strip()
+    listings = _load_mm_listings(all_leagues)
+    item = next((x for x in listings if x.get("id") == f_id), None)
+
+    top_f1, top_f2 = st.columns([3.6, 1.4])
+    top_f1.caption("🥊 **Final Bell Ringside • Official Fighter Profile**")
+    if top_f2.button("← Fighter Finder", use_container_width=True):
+        st.query_params.clear()
+        st.session_state["main_mode"] = "🥊 Fighter Finder"
+        st.rerun()
+
+    if not item:
+        st.warning("This fighter profile was not found or has been marked as matched.")
+        if st.button("🥊 Browse All Fight-Ready Boxers", type="primary", use_container_width=True):
+            st.query_params.clear()
+            st.session_state["main_mode"] = "🥊 Fighter Finder"
+            st.rerun()
+        return
+
+    avatar_b64 = item.get("photo") or get_default_brand_logo_b64()
+    st_badge = (
+        "<span style='background:#064e3b;color:#a7f3d0;border:1px solid #10b981;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:900;'>🟢 FIGHT READY</span>"
+        if item.get("kind") == "BOXER"
+        else "<span style='background:#3b240b;color:#fde68a;border:1px solid #d4af37;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:900;'>📢 OPEN SHOW SLOT</span>"
+    )
+    nick_h = f"<div style='font-size:13px;color:#fde68a;font-weight:800;margin-top:2px;'>\"{item['nick']}\"</div>" if item.get("nick") else ""
+
+    st.markdown(
+        f"<div style='background:linear-gradient(135deg,#0b0e14 0%,#1a2234 55%,#0b0e14 100%);border:2px solid #d4af37;border-radius:16px;padding:18px 16px;margin-bottom:10px;text-align:center;'>"
+        f"<img src='data:image/png;base64,{avatar_b64}' style='width:116px;height:116px;object-fit:cover;border-radius:50%;border:3px solid #d4af37;box-shadow:0 0 18px rgba(212,175,55,0.35);margin-bottom:8px;'/>"
+        f"<div>{st_badge}</div>"
+        f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:36px;letter-spacing:2px;color:#fff;line-height:1.05;margin-top:6px;'>{item.get('name')}</div>"
+        f"{nick_h}"
+        f"<div style='font-size:13px;color:#e5c158;font-weight:800;margin-top:3px;'>🏟️ {item.get('org')} • {item.get('region')}</div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        f"<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0b0e14;border:1px solid rgba(212,175,55,0.4);border-radius:12px;padding:9px 6px;margin-bottom:10px;text-align:center;'>"
+        f"<div><div style='font-size:10px;color:#94a3b8;font-weight:700;'>⚖️ WEIGHT</div><div style='font-size:13.5px;font-weight:900;color:#fff;margin-top:2px;'>{item.get('weight')}</div></div>"
+        f"<div><div style='font-size:10px;color:#94a3b8;font-weight:700;'>📊 RECORD / EXP</div><div style='font-size:13.5px;font-weight:900;color:#6ee7b7;margin-top:2px;'>{item.get('exp')}</div></div>"
+        f"<div><div style='font-size:10px;color:#94a3b8;font-weight:700;'>🥊 RULESET</div><div style='font-size:13.5px;font-weight:900;color:#e5c158;margin-top:2px;'>{item.get('code')}</div></div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    if item.get("notes"):
+        st.markdown(
+            f"<div style='background:#0f1420;border:1px solid #263046;border-radius:12px;padding:12px;margin-bottom:10px;'>"
+            f"<div style='font-size:10.5px;font-weight:900;color:#e5c158;letter-spacing:0.6px;margin-bottom:4px;'>📝 FIGHTER BIO &amp; MATCHMAKING DETAILS</div>"
+            f"<div style='font-size:13px;color:#e2e8f0;line-height:1.45;'>{item['notes']}</div>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
+    spon_name = item.get("sponsor", "")
+    spon_url = item.get("sponsor_url", "")
+    if spon_name:
+        s_href = spon_url if spon_url.startswith(("http://", "https://")) else (f"https://{spon_url}" if spon_url else "")
+        s_card = (
+            f"<div style='background:linear-gradient(90deg,#1a150b 0%,#261d0e 100%);border:1.5px solid #d4af37;border-radius:12px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;'>"
+            f"<div><div style='font-size:10px;font-weight:900;color:#e5c158;'>🤝 OFFICIAL FIGHTER SPONSOR</div>"
+            f"<div style='font-size:14px;font-weight:800;color:#fff;margin-top:2px;'>{spon_name}</div></div>"
+            f"{'<span style=\"font-size:11px;font-weight:800;color:#fde68a;\">Visit ↗</span>' if s_href else ''}</div>"
+        )
+        if s_href:
+            st.markdown(f"<a href='{s_href}' target='_blank' rel='noopener noreferrer' style='text-decoration:none;display:block;'>{s_card}</a>", unsafe_allow_html=True)
+        else:
+            st.markdown(s_card, unsafe_allow_html=True)
+
+    social_btns = []
+    if item.get("ig"):
+        ig_u = f"https://instagram.com{item['ig'].lstrip('@')}"
+        social_btns.append(("📸 Instagram", ig_u))
+    if item.get("tiktok"):
+        tk = item["tiktok"].strip()
+        tk_u = tk if tk.startswith(("http://", "https://")) else f"https://tiktok.com@{tk.lstrip('@')}"
+        social_btns.append(("🎵 TikTok / Social", tk_u))
+    if item.get("extra_url"):
+        ex_u = item["extra_url"] if item["extra_url"].startswith(("http://", "https://")) else f"https://{item['extra_url']}"
+        social_btns.append(("🔗 Website / Highlights", ex_u))
+
+    if social_btns:
+        cols = st.columns(len(social_btns))
+        for idx, (lbl, url) in enumerate(social_btns):
+            cols[idx].link_button(lbl, url, use_container_width=True)
+
+    msg = f"Hi {item.get('org')}, saw {item.get('name')}'s profile on Final Bell Ringside — would love to discuss a bout!"
+    c_url = _build_mm_contact_url(item.get("contact"), msg)
+    if c_url:
+        st.link_button(f"📲 Book / Message {item.get('org')} ({item.get('contact')})", c_url, type="primary", use_container_width=True)
+    else:
+        st.info(f"📞 **Matchmaking Contact:** `{item.get('contact')}`")
+
+    prof_url = f"{APP_SHARE_URL.rstrip('/')}/?view=fighter&id={item['id']}"
+    st.caption("🔗 **Shareable Fighter Profile Link (Add to Instagram / TikTok Bio):**")
+    st.code(prof_url, language=None)
+    render_social_share_grid(f"🥊 Check out {item.get('name')} ({item.get('org')}) on Final Bell Ringside:\n{prof_url}", prof_url)
 
 def render_matchmaking_board(all_leagues):
     logo_b64 = get_default_brand_logo_b64()
@@ -226,6 +326,7 @@ def render_matchmaking_board(all_leagues):
         st.markdown("### 📝 Post a Fight-Ready Boxer or Open Show Slot")
         l_kind = st.segmented_control("Listing Type:", ["🟢 Boxer Looking for Bout", "📢 Show / Promoter Seeking Opponent"], default="🟢 Boxer Looking for Bout", key="mm_post_kind") or "🟢 Boxer Looking for Bout"
         is_boxer = l_kind.startswith("🟢")
+        up_f_photo = st.file_uploader("📸 Fighter Photo / Gym Badge (Optional)", type=["png", "jpg", "jpeg", "webp"], key="mm_photo_up")
         with st.form("mm_create_form"):
             c1, c2 = st.columns(2)
             name_lbl = "Boxer Full Name *" if is_boxer else "Show / Promotion Name *"
@@ -246,20 +347,40 @@ def render_matchmaking_board(all_leagues):
             f_pin = c8.text_input("4-Digit Removal PIN *", max_chars=8, placeholder="e.g. 1234 (to remove when matched)").strip()
             f_notes = st.text_input("Extra Details (Age group, travel willingness, purse/expenses):", placeholder="e.g. Senior 21yo • Happy to travel 60 miles • Medical card in date").strip()[:160]
 
+            c9, c10 = st.columns(2)
+            f_nick = c9.text_input("Ring Nickname (Optional)", placeholder="e.g. The Essex Express").strip()[:35]
+            f_ig = c10.text_input("Fighter Instagram Handle (Optional)", placeholder="e.g. @tommymiller_box").strip()[:40]
+
+            c11, c12 = st.columns(2)
+            f_tk = c11.text_input("TikTok / X Handle or Link (Optional)", placeholder="e.g. @tommymiller").strip()[:60]
+            f_ex_url = c12.text_input("Highlights / Website Link (Optional)", placeholder="e.g. https://youtube.com...").strip()[:140]
+
+            c13, c14 = st.columns(2)
+            f_spon = c13.text_input("🤝 Personal Fighter Sponsor (Optional)", placeholder="e.g. Sponsored by Smith Scaffolding").strip()[:60]
+            f_spon_url = c14.text_input("Sponsor Website / IG Link (Optional)", placeholder="e.g. https://instagram.com...").strip()[:140]
+
             if st.form_submit_button("🚀 Publish to Live Matchmaking Board", type="primary", use_container_width=True):
                 if not f_name or not f_org or not f_wt or not f_contact or len(f_pin) < 3:
                     st.error("⚠️ Please fill in all required fields (*) including a contact method and Removal PIN.")
                 else:
+                    photo_b64 = encode_logo_to_b64(up_f_photo, max_px=360) if up_f_photo else ""
                     new_item = {
                         "id": f"mm_{int(datetime.now().timestamp())}",
                         "kind": "BOXER" if is_boxer else "SHOW",
                         "name": f_name[:45],
+                        "nick": f_nick,
                         "org": f_org[:45],
                         "code": f_code,
                         "region": f_reg,
                         "weight": f_wt[:35],
                         "exp": f_exp[:40],
                         "contact": f_contact[:60],
+                        "ig": f_ig,
+                        "tiktok": f_tk,
+                        "extra_url": f_ex_url,
+                        "sponsor": f_spon,
+                        "sponsor_url": f_spon_url,
+                        "photo": photo_b64,
                         "pin": f_pin,
                         "notes": f_notes,
                         "ts": int(datetime.now().timestamp()),
@@ -310,28 +431,37 @@ def render_matchmaking_board(all_leagues):
                 bd_col = "#10b981" if target_kind == "BOXER" else "#d4af37"
                 tag_h = "🟢 FIGHT READY" if target_kind == "BOXER" else "📢 OPPONENT WANTED"
                 notes_h = f"<div style='font-size:11.5px;color:#cbd5e1;margin-top:5px;'>📝 {it['notes']}</div>" if it.get("notes") else ""
+                av_b64 = it.get("photo") or get_default_brand_logo_b64()
+                nick_tag = f" <span style='color:#fde68a;font-size:11.5px;'>\"{it['nick']}\"</span>" if it.get("nick") else ""
+                spon_tag = f"<div style='font-size:10.5px;color:#e5c158;font-weight:800;margin-top:4px;'>🤝 Sponsor: {it['sponsor']}</div>" if it.get("sponsor") else ""
 
                 st.markdown(
                     f"<div style='background:#0a0d13;border:1.5px solid {bd_col};border-radius:12px;padding:10px 12px;margin-bottom:5px;'>"
-                    f"<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;'>"
-                    f"<span style='font-size:10px;font-weight:900;color:{bd_col};'>{tag_h}</span>"
-                    f"<span style='font-size:10px;color:#94a3b8;font-weight:700;'>{it.get('region')} • {age_lbl}</span>"
-                    f"</div>"
-                    f"<div style='font-size:15px;font-weight:900;color:#fff;'>{it.get('name')} <span style='color:#e5c158;font-weight:700;font-size:12.5px;'>• {it.get('org')}</span></div>"
-                    f"<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;'>"
+                    f"<div style='display:flex;align-items:center;gap:10px;'>"
+                    f"<img src='data:image/png;base64,{av_b64}' style='width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid {bd_col};flex-shrink:0;'/>"
+                    f"<div style='min-width:0;flex:1;'>"
+                    f"<div style='display:flex;justify-content:space-between;align-items:center;gap:4px;'>"
+                    f"<span style='font-size:9.5px;font-weight:900;color:{bd_col};'>{tag_h}</span>"
+                    f"<span style='font-size:9.5px;color:#94a3b8;font-weight:700;'>{it.get('region')} • {age_lbl}</span></div>"
+                    f"<div style='font-size:15px;font-weight:900;color:#fff;margin-top:2px;'>{it.get('name')}{nick_tag} <span style='color:#e5c158;font-weight:700;font-size:12px;'>• {it.get('org')}</span></div>"
+                    f"</div></div>"
+                    f"<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;'>"
                     f"<span style='background:#121622;border:1px solid #2d3748;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#fde68a;font-weight:800;'>⚖️ {it.get('weight')}</span>"
                     f"<span style='background:#121622;border:1px solid #2d3748;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#e2e8f0;font-weight:700;'>🥊 {it.get('code')}</span>"
                     f"<span style='background:#121622;border:1px solid #2d3748;border-radius:6px;padding:2px 7px;font-size:10.5px;color:#a7f3d0;font-weight:700;'>📊 {it.get('exp')}</span>"
-                    f"</div>"
-                    f"{notes_h}</div>",
+                    f"</div>{spon_tag}{notes_h}</div>",
                     unsafe_allow_html=True,
                 )
-                msg = f"Hi {it.get('org')}, saw {it.get('name')} ({it.get('weight')}) on Final Bell Ringside Matchmaking — would love to discuss a bout!"
+                b_p1, b_p2 = st.columns([1.2, 2.2])
+                if b_p1.button("👤 Full Profile", key=f"fp_btn_{it['id']}", use_container_width=True):
+                    st.query_params["view"], st.query_params["id"] = "fighter", it["id"]
+                    st.rerun()
+                msg = f"Hi {it.get('org')}, saw {it.get('name')} ({it.get('weight')}) on Final Bell Ringside — would love to discuss a bout!"
                 c_url = _build_mm_contact_url(it.get("contact"), msg)
                 if c_url:
-                    st.link_button(f"📲 Contact {it.get('org')} ({it.get('contact')})", c_url, use_container_width=True)
+                    b_p2.link_button(f"📲 Contact {it.get('org')}", c_url, use_container_width=True)
                 else:
-                    st.caption(f"📞 **Contact:** `{it.get('contact')}`")
+                    b_p2.caption(f"📞 `{it.get('contact')}`")
 
 def render_footer():
     st.divider()
