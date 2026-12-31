@@ -838,7 +838,20 @@ elif active_mode == "🏟️ Promoters":
         render_host_league_manager(active_league, active_user, all_fights, all_leagues, all_picks)
         st.divider()
     else:
-        with st.expander("🎛️ Already Have a Show Pack? Log In to Ringside Control", expanded=True):
+        show_h_login = st.session_state.get("show_prm_host_login", False)
+        st.markdown(
+            "<div style='background:linear-gradient(90deg,#121622 0%,#1d1810 100%);border:1.5px solid rgba(212,175,55,0.55);border-radius:12px;padding:10px 14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;'>"
+            "<div><div style='font-size:10px;font-weight:900;color:#e5c158;letter-spacing:0.6px;'>🎛️ RETURNING CLUB OR PROMOTER?</div>"
+            "<div style='font-size:13.5px;font-weight:800;color:#fff;'>Manage Your Live Fight Night &amp; Ringside Controls</div></div>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        btn_txt = "✖ Hide Host Log In" if show_h_login else "🔓 Host & Promoter Log In"
+        if st.button(btn_txt, key="tog_prm_hlogin", type="primary" if not show_h_login else "secondary", use_container_width=True):
+            st.session_state["show_prm_host_login"] = not show_h_login
+            st.rerun()
+
+        if show_h_login:
             with st.form("club_host_quick_login"):
                 hc1, hc2, hc3 = st.columns(3)
                 h_lg = hc1.text_input("Show Code (Optional)", placeholder="e.g. WITHAMABC").strip().upper()
