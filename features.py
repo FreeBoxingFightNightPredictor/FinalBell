@@ -678,6 +678,58 @@ def render_events_directory(all_leagues, all_fights):
         "</div>",
         unsafe_allow_html=True,
     )
+    with st.expander("➕ List Your Upcoming Show & Ticket Link (Instant & Free)", expanded=False):
+        st.caption("Publish your boxing event, venue, and ticket box-office link to the live directory in 30 seconds.")
+        up_ev_img = st.file_uploader("🖼️ Event Poster / Club Badge (Optional)", type=["png", "jpg", "jpeg", "webp"], key="ev_pub_img")
+        with st.form("public_post_event_form"):
+            ec1, ec2 = st.columns(2)
+            ev_title = ec1.text_input("Show / Event Title *", placeholder="e.g. Witham ABC Home Show").strip()
+            ev_venue = ec2.text_input("Venue & Town *", placeholder="e.g. Witham Public Hall, Essex").strip()
+
+            ec3, ec4 = st.columns(2)
+            ev_date = ec3.date_input("Show Date *", value=datetime.now(ZoneInfo("Europe/London")).date(), format="DD/MM/YYYY")
+            ev_code = ec4.selectbox("Event Type *", ["Amateur (England Boxing)", "White-Collar / Charity", "Semi-Pro / Unlicensed", "Pro", "Gym Inter-Club"])
+
+            ec5, ec6 = st.columns(2)
+            ev_reg = ec5.selectbox("UK Region *", ["Essex & Eastern Counties", "London & Home Counties", "South & South West", "Midlands", "North West & Yorkshire", "North East", "Scotland / Wales / NI"])
+            ev_tix = ec6.text_input("🎟️ Ticket Box-Office Link (Optional)", placeholder="e.g. https://eventbrite.co.uk...").strip()[:160]
+
+            ec7, ec8 = st.columns(2)
+            ev_hl = ec7.text_input("Headline Bout / Doors Info (Optional)", placeholder="e.g. Doors 6:30pm • Tommy Miller vs Billy Carter").strip()[:60]
+            ev_pin = ec8.text_input("4-Digit Removal PIN *", max_chars=8, placeholder="e.g. 1234 (to remove listing later)").strip()
+
+            ec9, ec10 = st.columns(2)
+            ev_contact = ec9.text_input("Organiser Contact (WhatsApp / @IG / Email — Optional)", placeholder="e.g. @witham_abc or 07700900123").strip()[:60] or "Private"
+            ev_charity = ec10.text_input("🎗️ Supporting Charity (Optional)", placeholder="e.g. Cancer Research UK").strip()[:60]
+
+            if st.form_submit_button("🚀 Publish Event to Directory Now", type="primary", use_container_width=True):
+                if not ev_title or not ev_venue or len(ev_pin) < 3:
+                    st.error("⚠️ Please enter the Show Title, Venue & Town, and a 4-digit Removal PIN.")
+                else:
+                    mm_all = _load_mm_listings(all_leagues)
+                    dt_str = ev_date.strftime("%a %d %b %Y")
+                    ev_item = {
+                        "id": f"ev_{int(datetime.now().timestamp())}",
+                        "kind": "SHOW",
+                        "name": ev_title[:50],
+                        "org": ev_venue[:45],
+                        "code": ev_code,
+                        "region": ev_reg,
+                        "weight": ev_hl or "Full Fight Card",
+                        "exp": dt_str,
+                        "contact": ev_contact,
+                        "extra_url": ev_tix,
+                        "charity": ev_charity,
+                        "photo": encode_logo_to_b64(up_ev_img, max_px=360) if up_ev_img else "",
+                        "pin": ev_pin,
+                        "notes": f"{ev_code} • {dt_str} at {ev_venue}" + (f" • {ev_hl}" if ev_hl else ""),
+                        "ts": int(datetime.now().timestamp()),
+                    }
+                    mm_all.insert(0, ev_item)
+                    _save_mm_listings(mm_all)
+                    send_admin_alert_email(f"🎟️ New Public Event Listed: {ev_title}", f"Event: {ev_title}\nVenue: {ev_venue}\nDate: {dt_str}\nRegion: {ev_reg}\nTickets: {ev_tix}\nContact: {ev_contact}")
+                    st.success("✅ Your event is now live on the Events directory!")
+                    st.rerun()
 
     events = []
     # 1. Include active club/promoter shows
@@ -732,6 +784,7 @@ def render_events_directory(all_leagues, all_fights):
             })
 
     q_ev = st.text_input("Search events:", placeholder="🔍 Search club, town, boxer or date...", key="ev_dir_q", label_visibility="collapsed").strip().lower()
+    st.caption("💡 **Promoters:** Listing your event is 100% free above—or switch to **🏟️ Promoters** to request a free live QR running order & A4 poster pack.")
     filtered_ev = [e for e in events if not q_ev or q_ev in f"{e['title']} {e['venue']} {e['me']} {e['date_lbl']} {e['charity']}".lower()]
 
     if not filtered_ev:
