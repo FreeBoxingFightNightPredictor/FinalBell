@@ -180,18 +180,18 @@ def _save_mm_listings(items):
 
 def _build_mm_contact_url(contact_str, prefill_msg):
     c = str(contact_str or "").strip()
-    if not c:
+    if not c or c.lower() == "private":
         return ""
     if "@" in c and not c.startswith("@"):
-        return f"mailto:{urllib.parse.quote(c)}?subject={urllib.parse.quote('Boxing Matchmaking Enquiry — Final Bell')}&body={urllib.parse.quote(prefill_msg)}"
+        return "mailto:" + urllib.parse.quote(c) + "?subject=" + urllib.parse.quote("Boxing Matchmaking Enquiry — Final Bell") + "&body=" + urllib.parse.quote(prefill_msg)
     if c.startswith("@") or "instagram.com" in c.lower():
         handle = c.split("https://instagram.com")[-1].strip("/").lstrip("@")
-        return f"https://instagram.com{handle}"
+        return "https://instagram.com" + handle + "/"
     digits = re.sub(r"\D", "", c)
     if digits.startswith("07") and len(digits) == 11:
         digits = "44" + digits[1:]
     if len(digits) >= 10:
-        return f"https://wa.me{digits}?text={urllib.parse.quote_plus(prefill_msg)}"
+        return "https://wa.me" + digits + "?text=" + urllib.parse.quote_plus(prefill_msg)
     return ""
 def render_fighter_profile_page(all_leagues):
     f_id = st.query_params.get("id", "").strip()
@@ -267,7 +267,7 @@ def render_fighter_profile_page(all_leagues):
 
     social_btns = []
     if item.get("ig"):
-        ig_u = f"https://instagram.com{item['ig'].lstrip('@')}"
+        ig_u = f"https://instagram.com{item['ig'].lstrip('@')}/"
         social_btns.append(("📸 Instagram", ig_u))
     if item.get("tiktok"):
         tk = item["tiktok"].strip()
