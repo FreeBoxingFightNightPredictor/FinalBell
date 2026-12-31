@@ -791,11 +791,11 @@ def render_events_directory(all_leagues, all_fights):
             })
 
     q_ev = st.text_input("Search events:", placeholder="🔍 Search club, town, boxer or date...", key="ev_dir_q", label_visibility="collapsed").strip().lower()
-    st.caption("💡 **Promoters:** Listing your event is 100% free above—or switch to **🏟️ Promoters** to request a free live QR running order & A4 poster pack.")
+    st.caption("💡 **Promoters:** Listing your event is 100% free above—or switch to **🎙️ Promoters** to request a free live QR running order & A4 poster pack.")
     filtered_ev = [e for e in events if not q_ev or q_ev in f"{e['title']} {e['venue']} {e['me']} {e['date_lbl']} {e['charity']}".lower()]
 
     if not filtered_ev:
-        st.info("No public events listed yet — promoters can list their upcoming show and ticket link under the **🏟️ Promoters** tab!")
+        st.info("No public events listed yet — promoters can list their upcoming show and ticket link under the **🎙️ Promoters** tab!")
     else:
         for idx, ev in enumerate(sorted(filtered_ev, key=lambda x: (0 if x["is_live"] else 1, x["sort_dt"]))):
             badge_h = (
