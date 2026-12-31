@@ -363,8 +363,8 @@ if qp_view == "card":
 
                 ra_name, ra_club = _split_boxer_club(bf["fighter_a"])
                 bb_name, bb_club = _split_boxer_club(bf["fighter_b"])
-                ra_club_h = f"<div style='font-size:10px;color:#fca5a5;font-weight:700;margin-top:2px;'>🏟️ {ra_club}</div>" if ra_club else ""
-                bb_club_h = f"<div style='font-size:10px;color:#93c5fd;font-weight:700;margin-top:2px;'>🏟️ {bb_club}</div>" if bb_club else ""
+                ra_club_h = f"<div style='font-size:10px;color:#fca5a5;font-weight:700;margin-top:2px;'>{ra_club}</div>" if ra_club else ""
+                bb_club_h = f"<div style='font-size:10px;color:#93c5fd;font-weight:700;margin-top:2px;'>{bb_club}</div>" if bb_club else ""
 
                 f_prof = (show_st.get("fighters") or {}).get(bid, {})
                 r_bio_h = f"<div style='font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;'>{f_prof['rbio']}</div>" if f_prof.get("rbio") else ""
