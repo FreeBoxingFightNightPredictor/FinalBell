@@ -812,7 +812,7 @@ st.markdown(
 )
 
 # 3 Front-Page Modes + Discreet Admin Button on Far Right
-MAIN_MODES = ["🎟️ Events", "🏟️ Promoters", "🥊 Boxers", "🎯 Predictor (Fantasy League)"]
+MAIN_MODES = ["🎟️ Events", "🎙️ Promoters", "🥊 Boxers", "🎯 Predictor (Fantasy League)"]
 if "next_tab" in st.session_state:
     st.session_state["top_mode_pills"] = "🎯 Predictor (Fantasy League)"
     st.session_state["pred_sub_pills"] = st.session_state.pop("next_tab")
@@ -831,7 +831,7 @@ active_mode = st.segmented_control(
 if active_mode == "🎟️ Events":
     render_events_directory(all_leagues, all_fights)
 
-elif active_mode == "🏟️ Promoters":
+elif active_mode == "🎙️ Promoters":
     if is_logged_in and active_league != "GLOBAL" and all_leagues.get(active_league, {}).get("creator_username", "").lower() == active_user.lower():
         render_host_league_manager(active_league, active_user, all_fights, all_leagues, all_picks)
         st.divider()
