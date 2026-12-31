@@ -944,10 +944,6 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                 st.download_button("🖨️ Download Sample A4 Show Poster (.pdf)", sample_pdf, "sample-show-poster.pdf", "application/pdf", key=f"smp_pdf_{key_prefix}", use_container_width=True)
                 st.divider()
 
-            t1, t2 = st.columns([2.2, 1.3])
-            t1.markdown("<div style='font-size:11.5px;color:#f3d98b;padding-top:6px;'>💛 <strong>Free for Grassroots Gyms & Amateur Clubs</strong> — Supported by voluntary promoter & sponsor tips.</div>", unsafe_allow_html=True)
-            t2.link_button("🛎️ Ringside Tip Jar", TIP_PROMOTER_URL, use_container_width=True)
-
             u1, u2 = st.columns(2)
             up_club_logo = u1.file_uploader("🖼️ Gym / Club / Show Logo (Optional)", type=["png", "jpg", "jpeg", "webp"], key=f"prm_clg_{key_prefix}")
             up_spon_logo = u2.file_uploader("🤝 Main Sponsor Logo (Optional)", type=["png", "jpg", "jpeg", "webp"], key=f"prm_slg_{key_prefix}")
@@ -982,7 +978,6 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                     height=115,
                     placeholder="Jack Reed vs Ollie Shaw\nAlfie Cole vs Harry Webb\n\n(Or just upload a photo/PDF of your bout sheet above!)",
                 ).strip()
-                tip_choice = st.selectbox("Optional Promoter Support:", ["🆓 Free Grassroots Gym / Club Setup", "🛎️ We left a tip in the Ringside Tip Jar", "🤝 Local Sponsor is covering a Tip"])
                 if st.form_submit_button("📩 Request Digital Fight Card & QR Pack", type="primary", use_container_width=True):
                     if not c_org or not c_name or "@" not in c_email:
                         st.error("⚠️ Please enter your Gym/Club/Show Name, Your Name, and a valid Email Address.")
@@ -1001,7 +996,7 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                         clean_main = re.sub(r"\[2X\]", "", c_main, flags=re.I).strip()
                         bout_parts = ([f"{clean_main} [2X]"] if clean_main else []) + ([c_undercard] if c_undercard else [])
                         c_note = "\n".join(bout_parts).strip()
-                        full_note = f"{tip_choice} • Full Show Pack (QR Running Order, A4 Poster, Table Cards, Live Host Control & Sponsor Rotation)"
+                        full_note = "Full Show Pack (QR Running Order, A4 Poster, Table Cards, Live Host Control & Sponsor Rotation)"
                         req_meta = json.dumps({"org": c_org, "type": v_type, "name": c_name, "email": c_email, "date": c_date, "note": full_note, "bouts": c_note, "bs_name": bs_fname, "bs_img": bs_prev_b64})
                         brand_blob = pack_league_branding(c_prize[:80], cl_b64, c_spon[:90], sp_b64, [], req_meta)
                         if supabase:
@@ -1018,6 +1013,10 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                             to_override=c_email,
                         )
                         st.success(f"✅ Show Programme Request Received! We've emailed a confirmation to **{c_email}** and will send your mobile running order link, live host control link, A4 QR poster & table cards shortly.")
+
+            t1, t2 = st.columns([2.2, 1.3])
+            t1.markdown("<div style='font-size:11.5px;color:#f3d98b;padding-top:6px;'>💛 <strong>Free for Grassroots Gyms &amp; Amateur Clubs</strong> — Supported by voluntary promoter &amp; sponsor tips.</div>", unsafe_allow_html=True)
+            t2.link_button("🛎️ Ringside Tip Jar", TIP_PROMOTER_URL, use_container_width=True)
 
 def _fetch_espn_upcoming_bouts():
     found = []
