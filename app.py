@@ -169,6 +169,20 @@ if qp_view == "card":
                 f"</div>",
                 unsafe_allow_html=True,
             )
+    ch_name = show_st.get("charity_name", "")
+    ch_url = show_st.get("charity_url", "")
+    if ch_name or ch_url:
+        ch_href = ch_url if ch_url.startswith(("http://", "https://")) else (f"https://{ch_url}" if ch_url else "")
+        ch_box = (
+            f"<div style='background:linear-gradient(90deg,#1f1024 0%,#2b1429 100%);border:1.5px solid #ec4899;border-radius:10px;padding:8px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;'>"
+            f"<div style='font-size:12px;font-weight:800;color:#fff;'><span style='color:#f472b6;font-weight:900;'>🎗️ CHARITY PARTNER:</span> {ch_name or 'Support Our Event Charity'}</div>"
+            f"{'<span style=\"background:#db2777;color:#fff;border-radius:6px;padding:3px 9px;font-size:10.5px;font-weight:900;white-space:nowrap;\">Donate ↗</span>' if ch_href else ''}</div>"
+        )
+        if ch_href:
+            st.markdown(f"<a href='{ch_href}' target='_blank' rel='noopener noreferrer' style='text-decoration:none;display:block;'>{ch_box}</a>", unsafe_allow_html=True)
+        else:
+            st.markdown(ch_box, unsafe_allow_html=True)
+
         if cd_spon or cd_slogo or cd_ex or cd_hof:
             render_league_branding(cd_lg, "", "", cd_spon, cd_slogo, cd_ex, cd_hof)
 
