@@ -544,7 +544,7 @@ def render_footer():
 
     f1, f2 = st.columns(2)
     f1.link_button("🛒 Browse All Boxing Gear (Amazon UK)", AMAZON_URL, use_container_width=True)
-    f2.link_button("🔔 Drop a Tip in the Ringside Jar", TIP_JAR_URL, use_container_width=True)
+    f2.link_button("🔔 Support Final Bell", TIP_JAR_URL, use_container_width=True)
 
     # 👇 ADD THESE 3 LINES RIGHT HERE 👇
     m1, m2 = st.columns(2)
@@ -1016,7 +1016,7 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
 
             t1, t2 = st.columns([2.2, 1.3])
             t1.markdown("<div style='font-size:11.5px;color:#f3d98b;padding-top:6px;'>💛 <strong>Free for Grassroots Gyms &amp; Amateur Clubs</strong> — Supported by voluntary promoter &amp; sponsor tips.</div>", unsafe_allow_html=True)
-            t2.link_button("🛎️ Ringside Tip Jar", TIP_PROMOTER_URL, use_container_width=True)
+            t2.link_button("🔔 Support Final Bell", TIP_PROMOTER_URL, use_container_width=True)
 
 def _fetch_espn_upcoming_bouts():
     found = []
