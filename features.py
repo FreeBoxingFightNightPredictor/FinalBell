@@ -49,7 +49,7 @@ AMAZON_URL_GUARDS = _get_secret("AMAZON_URL_GUARDS", AMAZON_URL)
 AMAZON_URL_BAGS = _get_secret("AMAZON_URL_BAGS", AMAZON_URL)
 
 def unpack_show_state(raw_members):
-    state = {"in_ring": "", "interval": "", "raffle": "", "votes": {}, "cheers": {}, "fotn": {}, "weighin": {}, "fighters": {}}
+    state = {"in_ring": "", "interval": "", "raffle": "", "charity_name": "", "charity_url": "", "votes": {}, "cheers": {}, "fotn": {}, "weighin": {}, "fighters": {}}
     for tok in str(raw_members or "").split("|"):
         if tok.startswith("SHOWSTATE:"):
             try:
@@ -265,6 +265,21 @@ def render_fighter_profile_page(all_leagues):
         else:
             st.markdown(s_card, unsafe_allow_html=True)
 
+    char_name = item.get("charity", "")
+    char_url = item.get("charity_url", "")
+    if char_name or char_url:
+        ch_href = char_url if char_url.startswith(("http://", "https://")) else (f"https://{char_url}" if char_url else "")
+        ch_card = (
+            f"<div style='background:linear-gradient(90deg,#1f1024 0%,#2b1429 100%);border:1.5px solid #ec4899;border-radius:12px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;'>"
+            f"<div><div style='font-size:10px;font-weight:900;color:#f472b6;'>🎗️ CHARITY FUNDRAISING CAUSE</div>"
+            f"<div style='font-size:14px;font-weight:800;color:#fff;margin-top:2px;'>{char_name or 'Official Event Charity'}</div></div>"
+            f"{'<span style=\"background:#db2777;color:#fff;border-radius:7px;padding:4px 10px;font-size:11px;font-weight:900;\">Donate ↗</span>' if ch_href else ''}</div>"
+        )
+        if ch_href:
+            st.markdown(f"<a href='{ch_href}' target='_blank' rel='noopener noreferrer' style='text-decoration:none;display:block;'>{ch_card}</a>", unsafe_allow_html=True)
+        else:
+            st.markdown(ch_card, unsafe_allow_html=True)
+
     social_btns = []
     if item.get("ig"):
         ig_u = f"https://instagram.com{item['ig'].lstrip('@')}/"
@@ -397,6 +412,11 @@ def render_matchmaking_board(all_leagues):
             f_spon = c13.text_input("🤝 Personal Fighter Sponsor (Optional)", placeholder="e.g. Sponsored by Smith Scaffolding").strip()[:60]
             f_spon_url = c14.text_input("Sponsor Website / IG Link (Optional)", placeholder="e.g. https://instagram.com...").strip()[:140]
 
+            c15, c16 = st.columns(2)
+            f_charity = c15.text_input("🎗️ Supporting Charity (Optional)", placeholder="e.g. Cancer Research UK / Mind").strip()[:60]
+            f_charity_url = c16.text_input("🎗️ Charity / JustGiving Link (Optional)", placeholder="e.g. https://justgiving.com...").strip()[:160]
+
+
             if st.form_submit_button("🚀 Publish to Live Matchmaking Board", type="primary", use_container_width=True):
                 if not f_name or not f_org or not f_wt or not f_contact or len(f_pin) < 3:
                     st.error("⚠️ Please fill in all required fields (*) including a contact method and Removal PIN.")
@@ -419,6 +439,8 @@ def render_matchmaking_board(all_leagues):
                         "extra_url": f_ex_url,
                         "sponsor": f_spon,
                         "sponsor_url": f_spon_url,
+                        "charity": f_charity,
+                        "charity_url": f_charity_url,
                         "photo": photo_b64,
                         "pin": f_pin,
                         "notes": f_notes,
@@ -473,6 +495,7 @@ def render_matchmaking_board(all_leagues):
                 av_b64 = it.get("photo") or get_default_brand_logo_b64()
                 nick_tag = f" <span style='color:#fde68a;font-size:11.5px;'>\"{it['nick']}\"</span>" if it.get("nick") else ""
                 spon_tag = f"<div style='font-size:10.5px;color:#e5c158;font-weight:800;margin-top:4px;'>🤝 Sponsor: {it['sponsor']}</div>" if it.get("sponsor") else ""
+                char_tag = f"<div style='font-size:10.5px;color:#f472b6;font-weight:800;margin-top:3px;'>🎗️ Fundraising for: {it['charity']}</div>" if it.get("charity") else ""
 
                 st.markdown(
                     f"<div style='background:#0a0d13;border:1.5px solid {bd_col};border-radius:12px;padding:10px 12px;margin-bottom:5px;'>"
@@ -1103,6 +1126,9 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
     )
 
     h_tabs = ["🏁 Live & Weigh-In", "✏️ Bouts & Sponsors", "📢 Banner & Brand", "📲 QR, Boxer & Recap"]
+            ch_nm = st.text_input("🎗️ Official Event Charity Name (Optional):", value=show_st.get("charity_name", ""), placeholder="e.g. Supporting Cancer Research UK").strip()[:80]
+            ch_lk = st.text_input("🎗️ Charity / JustGiving Donation Link (Optional):", value=show_st.get("charity_url", ""), placeholder="e.g. https://justgiving.com...").strip()[:160]
+
     h_sec = st.pills("Ringside Tool:", h_tabs, default=h_tabs[0], key=f"hm_nav_{league_code}", label_visibility="collapsed") or h_tabs[0]
 
     if h_sec == "🏁 Live & Weigh-In":
@@ -1283,6 +1309,8 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
                 cleaned = [t for t in raw_mem.split("|") if t and not t.startswith(("LIVE:", "SHOWSTATE:"))]
                 show_st["interval"] = iv_txt
                 show_st["raffle"] = rf_txt
+                show_st["charity_name"] = ch_nm
+                show_st["charity_url"] = ch_lk
                 if lb_txt:
                     cleaned.append(f"LIVE:{lb_txt}")
                 cleaned.append("SHOWSTATE:" + json.dumps(show_st, separators=(",", ":")))
