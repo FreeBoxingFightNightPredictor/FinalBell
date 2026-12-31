@@ -802,13 +802,11 @@ st.session_state["active_league"] = active_league
 
 logo_b64 = get_default_brand_logo_b64()
 st.markdown(
-    f"<div style='display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#0b0e14 0%,#1f180c 50%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:12px 18px;margin-bottom:8px;box-shadow:0 4px 20px rgba(0,0,0,0.6), inset 0 0 18px rgba(212,175,55,0.08);'>"
-    f"<div style='position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:14px;background:radial-gradient(circle at 30% 25%,#2a200e 0%,#090c12 80%);border:2px solid #d4af37;box-shadow:0 0 14px rgba(212,175,55,0.3);flex-shrink:0;'>"
-    f"<img src='data:image/png;base64,{logo_b64}' style='width:44px;height:44px;object-fit:contain;border-radius:9px;'/>"
-    f"</div>"
+    f"<div style='display:flex;align-items:center;justify-content:center;gap:16px;background:linear-gradient(135deg,#0b0e14 0%,#1f180c 50%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:16px;padding:12px 18px;margin-bottom:8px;box-shadow:0 4px 20px rgba(0,0,0,0.6), inset 0 0 18px rgba(212,175,55,0.08);'>"
+    f"<img src='data:image/png;base64,{logo_b64}' style='width:86px;height:86px;object-fit:contain;border-radius:16px;border:2px solid #d4af37;box-shadow:0 0 16px rgba(212,175,55,0.35);flex-shrink:0;'/>"
     f"<div style='display:flex;flex-direction:column;justify-content:center;line-height:1;'>"
-    f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:40px;font-weight:400;letter-spacing:4px;background:linear-gradient(180deg,#fff9db 0%,#e5c158 50%,#b48312 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;'>FINAL BELL</div>"
-    f"<div style='font-size:9px;font-weight:800;letter-spacing:2.4px;color:#d4af37;text-transform:uppercase;margin-top:3px;'>FIGHT NIGHT PROGRAMMES • MATCHMAKING • PREDICTOR</div>"
+    f"<div style='font-family:\"Bebas Neue\",Cinzel,sans-serif;font-size:44px;font-weight:400;letter-spacing:4px;background:linear-gradient(180deg,#fff9db 0%,#e5c158 50%,#b48312 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;'>FINAL BELL</div>"
+    f"<div style='font-size:9.5px;font-weight:800;letter-spacing:2.3px;color:#d4af37;text-transform:uppercase;margin-top:4px;'>FIGHT NIGHT PROGRAMMES • MATCHMAKING • PREDICTOR</div>"
     f"</div></div>",
     unsafe_allow_html=True,
 )
