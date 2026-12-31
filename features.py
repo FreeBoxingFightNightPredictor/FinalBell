@@ -202,7 +202,7 @@ def render_fighter_profile_page(all_leagues):
     top_f1.caption("🥊 **Final Bell Ringside • Official Fighter Profile**")
     if top_f2.button("← Fighter Finder", use_container_width=True):
         st.query_params.clear()
-        st.session_state["top_mode_pills"] = "🥊 Fighters"
+        st.session_state["top_mode_pills"] = "🥊 Boxers"
         st.rerun()
 
     if not item:
