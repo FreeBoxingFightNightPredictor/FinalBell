@@ -607,9 +607,9 @@ def build_club_info_flyer_pdf_bytes(info_url):
     y = H - 168
     c.setFillColor(colors.HexColor("#e5c158"))
     c.setFont("Helvetica-Bold", 11.5)
-    c.drawString(42, y, "DITCH OUTDATED PAPER PROGRAMMES ON FIGHT NIGHT")
+    c.drawString(42, y, "MODERNISE YOUR FIGHT NIGHT EXPERIENCE")
     y -= 15
-    y = _wrap("Stop spending club funds on paper programmes that go out of date the moment a bout scratches on weigh-in day. We build your club a custom live QR programme—completely free—that updates every spectator's phone in 8 seconds.", 42, y, W - 84, "Helvetica", 9.8, colors.HexColor("#e2e8f0"), lead=13)
+    y = _wrap("Replace static printed programmes with an interactive, real-time mobile running order. Built specifically for UK boxing clubs and promoters, Final Bell Ringside keeps spectators, corners, and sponsors synchronised throughout the entire event—at zero cost to your club.", 42, y, W - 84, "Helvetica", 9.8, colors.HexColor("#e2e8f0"), lead=13)
 
     y -= 4
     stats = [("£0 CLUB COST", "100% Free Setup & Hosting"), ("8-SEC UPDATES", "Live Ring & Results Sync"), ("£300–£500+", "Club Sponsor Potential")]
