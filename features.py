@@ -546,9 +546,15 @@ def render_footer():
     f1.link_button("🛒 Browse All Boxing Gear (Amazon UK)", AMAZON_URL, use_container_width=True)
     f2.link_button("🔔 Support Final Bell", TIP_JAR_URL, use_container_width=True)
 
-    st.link_button(
+    c_mail, c_adm = st.columns([4.5, 1])
+    c_mail.link_button(
         "✉️ Contact Final Bell Ringside (finalbellringside@gmail.com)",
         "mailto:finalbellringside@https://gmail.com",
+        use_container_width=True,
+    )
+    c_adm.link_button(
+        "🔐 Admin",
+        f"{APP_SHARE_URL.rstrip('/')}/?view=admin",
         use_container_width=True,
     )
 
