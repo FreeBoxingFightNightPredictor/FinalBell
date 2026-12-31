@@ -546,10 +546,11 @@ def render_footer():
     f1.link_button("🛒 Browse All Boxing Gear (Amazon UK)", AMAZON_URL, use_container_width=True)
     f2.link_button("🔔 Support Final Bell", TIP_JAR_URL, use_container_width=True)
 
-    # 👇 ADD THESE 3 LINES RIGHT HERE 👇
-    m1, m2 = st.columns(2)
-    m1.link_button("🥊 UK Matchmaking Board (Free)", f"{APP_SHARE_URL.rstrip('/')}/?view=matchmaking", use_container_width=True)
-    m2.link_button("🏟️ Clubs & Promoters Info", f"{APP_SHARE_URL.rstrip('/')}/?view=info", use_container_width=True)
+    st.link_button(
+        "✉️ Contact Final Bell Ringside (finalbellringside@gmail.com)",
+        "mailto:finalbellringside@https://gmail.com",
+        use_container_width=True,
+    )
 
     st.caption("As an Amazon Associate I earn from qualifying purchases • 100% Free Skill-Based Predictor (No Real-Money Gambling)")
 def generate_podium_recap_png_bytes(league_name, timeframe_lbl, df_lb, total_players, logo_b64="", spon_txt="", slogo_b64="", extra_sp=None):
