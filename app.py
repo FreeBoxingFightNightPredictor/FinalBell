@@ -814,12 +814,12 @@ st.markdown(
 )
 
 # 3 Front-Page Modes + Discreet Admin Button on Far Right
-MAIN_MODES = ["🎟️ Events", "🏟️ Promoters", "🥊 Boxers", "🎯 Predictor"]
+MAIN_MODES = ["🎟️ Events", "🏟️ Promoters", "🥊 Boxers", "🎯 Predictor (Fantasy League)"]
 if "next_tab" in st.session_state:
-    st.session_state["top_mode_pills"] = "🎯 Predictor"
+    st.session_state["top_mode_pills"] = "🎯 Predictor (Fantasy League)"
     st.session_state["pred_sub_pills"] = st.session_state.pop("next_tab")
 if invited_lg:
-    st.session_state["top_mode_pills"] = "🎯 Predictor"
+    st.session_state["top_mode_pills"] = "🎯 Predictor (Fantasy League)"
 if not st.session_state.get("top_mode_pills") or st.session_state.get("top_mode_pills") not in MAIN_MODES:
     st.session_state["top_mode_pills"] = "🎟️ Events"
 
