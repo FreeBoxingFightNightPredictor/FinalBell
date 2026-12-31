@@ -1126,9 +1126,6 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
     )
 
     h_tabs = ["🏁 Live & Weigh-In", "✏️ Bouts & Sponsors", "📢 Banner & Brand", "📲 QR, Boxer & Recap"]
-            ch_nm = st.text_input("🎗️ Official Event Charity Name (Optional):", value=show_st.get("charity_name", ""), placeholder="e.g. Supporting Cancer Research UK").strip()[:80]
-            ch_lk = st.text_input("🎗️ Charity / JustGiving Donation Link (Optional):", value=show_st.get("charity_url", ""), placeholder="e.g. https://justgiving.com...").strip()[:160]
-
     h_sec = st.pills("Ringside Tool:", h_tabs, default=h_tabs[0], key=f"hm_nav_{league_code}", label_visibility="collapsed") or h_tabs[0]
 
     if h_sec == "🏁 Live & Weigh-In":
@@ -1303,9 +1300,9 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
         with st.form(f"hm_live_banner_{league_code}"):
             lb_txt = st.text_input("📢 Top Ringside Announcement Banner:", value=cur_live, placeholder="e.g. 🛎️ 15-MIN INTERVAL • RAFFLE TICKETS ON SALE NOW!").strip()[:120]
             iv_txt = st.text_input("🛎️ Mid-Show Interval Promo Divider:", value=show_st.get("interval", ""), placeholder="e.g. 🎟️ 50/50 RAFFLE AT THE BAR • FOLLOW @WITHAMABC").strip()[:110]
-              rf_txt = st.text_input("🎟️ 50/50 Raffle Winning Ticket / Club Donate Note (Optional):", value=show_st.get("raffle", ""), placeholder="e.g. 🎟️ WINNING RAFFLE TICKET: #0482 — CLAIM AT RINGSIDE!").strip()[:110]
-              ch_nm = st.text_input("🎗️ Official Event Charity Name (Optional):", value=show_st.get("charity_name", ""), placeholder="e.g. Supporting Cancer Research UK").strip()[:80]
-              ch_lk = st.text_input("🎗️ Charity / JustGiving Donation Link (Optional):", value=show_st.get("charity_url", ""), placeholder="e.g. https://justgiving.com...").strip()[:160]
+            rf_txt = st.text_input("🎟️ 50/50 Raffle Winning Ticket / Club Donate Note (Optional):", value=show_st.get("raffle", ""), placeholder="e.g. 🎟️ WINNING RAFFLE TICKET: #0482 — CLAIM AT RINGSIDE!").strip()[:110]
+            ch_nm = st.text_input("🎗️ Official Event Charity Name (Optional):", value=show_st.get("charity_name", ""), placeholder="e.g. Supporting Cancer Research UK").strip()[:80]
+            ch_lk = st.text_input("🎗️ Charity / JustGiving Donation Link (Optional):", value=show_st.get("charity_url", ""), placeholder="e.g. https://justgiving.com...").strip()[:160]
             b_pub, b_clr = st.columns(2)
             if b_pub.form_submit_button("📢 Publish Live Banners", type="primary", use_container_width=True) and supabase:
                 cleaned = [t for t in raw_mem.split("|") if t and not t.startswith(("LIVE:", "SHOWSTATE:"))]
@@ -1322,6 +1319,8 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
             if b_clr.form_submit_button("✖ Clear Banners", use_container_width=True) and supabase:
                 cleaned = [t for t in raw_mem.split("|") if t and not t.startswith(("LIVE:", "SHOWSTATE:"))]
                 show_st["raffle"] = ""
+                show_st["charity_name"] = ""
+                show_st["charity_url"] = ""
                 cleaned.append("SHOWSTATE:" + json.dumps(show_st, separators=(",", ":")))
                 supabase.table("leagues").update({"members": "|".join(cleaned)}).eq("league_name", league_code).execute()
                 clear_db_cache()
