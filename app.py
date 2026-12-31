@@ -201,7 +201,7 @@ if qp_view == "card":
             s_dts = {x.replace("DATE:", "", 1) for x in sel_toks if x.startswith("DATE:")}
             card_bouts = [f for f in f_live if ((f.get("league_scope") or "").upper() == cd_lg or f["id"] in c_ids or ((f.get("league_scope") or "GLOBAL").upper() == "GLOBAL" and get_tiered_date_bucket(f.get("lock_time"))[0] in s_dts))]
 
-        card_bouts.sort(key=lambda x: (0 if is_double_points_fight(x) else 1, str(x.get("lock_time") or ""), str(x.get("id") or "")))
+        card_bouts.sort(key=lambda x: (str(x.get("lock_time") or ""), 1 if is_double_points_fight(x) else 0, str(x.get("id") or "")))
         if not card_bouts:
             st.info("No bouts published on this show programme yet.")
         else:
@@ -262,37 +262,37 @@ if qp_view == "card":
                         st.rerun()
 
             # 3. Instant Filter Pills & Boxer / Gym Search
-            flt_bar = st.segmented_control(
-                "Filter Bouts:",
-                [f"All ({len(card_bouts)})", "⏳ Upcoming", f"✅ Results ({fin_count})"],
-                default=f"All ({len(card_bouts)})",
-                key=f"cd_flt_{cd_lg}",
-                label_visibility="collapsed",
-            ) or f"All ({len(card_bouts)})"
-            q_boxer = st.text_input(
-                "Search boxer or gym:",
-                placeholder="🔍 Find boxer or club name...",
-                key=f"cd_search_{cd_lg}",
-                label_visibility="collapsed",
-            ).strip().lower()
+         open_cnt = sum(1 for b in card_bouts if b["status"] == "OPEN")
+         flt_bar = st.segmented_control(
+             "Filter Bouts:",
+             [f"🔴 Live Card ({open_cnt})", f"✅ Results ({fin_count})", f"All ({len(card_bouts)})"],
+             default=f"🔴 Live Card ({open_cnt})",
+             key=f"cd_flt_{cd_lg}",
+             label_visibility="collapsed",
+         ) or f"🔴 Live Card ({open_cnt})"
+         q_boxer = st.text_input(
+             "Search boxer or gym:",
+             placeholder="🔍 Find boxer or club name...",
+             key=f"cd_search_{cd_lg}",
+             label_visibility="collapsed",
+         ).strip().lower()
 
-            open_indices = [i for i, b in enumerate(card_bouts) if b["status"] == "OPEN"]
-            next_up_idx = open_indices[-1] if (open_indices and len(open_indices) < len(card_bouts)) else None
-            mid_break = len(card_bouts) // 2 if len(card_bouts) >= 6 else -1
-            iv_banner = show_st.get("interval") or "🛎️ 15-MIN INTERVAL • BAR & RINGSIDE RAFFLE DRAW"
-            votes_map = show_st.setdefault("votes", {})
-            cheers_map = show_st.setdefault("cheers", {})
-            user_voted = st.session_state.setdefault(f"cd_voted_{cd_lg}", {})
+         open_indices = [i for i, b in enumerate(card_bouts) if b["status"] == "OPEN"]
+         next_up_idx = open_indices[0] if open_indices else None
+         mid_break = len(card_bouts) // 2 if len(card_bouts) >= 6 else -1
+         iv_banner = show_st.get("interval") or "🛎️ 15-MIN INTERVAL • BAR & RINGSIDE RAFFLE DRAW"
+         votes_map = show_st.setdefault("votes", {})
+         user_voted = st.session_state.setdefault(f"cd_voted_{cd_lg}", {})
 
-            shown_bouts = 0
-            for idx, bf in enumerate(card_bouts):
-                if flt_bar.startswith("⏳") and bf["status"] != "OPEN":
-                    continue
-                if flt_bar.startswith("✅") and bf["status"] != "FINISHED":
-                    continue
-                if q_boxer and q_boxer not in f"{bf['fighter_a']} {bf['fighter_b']} {bf.get('weight_class', '')} {bf.get('event_name', '')}".lower():
-                    continue
-                shown_bouts += 1
+         shown_bouts = 0
+         for idx, bf in enumerate(card_bouts):
+             if flt_bar.startswith("🔴") and bf["status"] != "OPEN":
+                 continue
+             if flt_bar.startswith("✅") and bf["status"] != "FINISHED":
+                 continue
+             if q_boxer and q_boxer not in f"{bf['fighter_a']} {bf['fighter_b']} {bf.get('weight_class', '')} {bf.get('event_name', '')}".lower():
+                 continue
+             shown_bouts += 1
 
                 if idx == mid_break and flt_bar.startswith("All") and not q_boxer:
                     st.markdown(
