@@ -1160,9 +1160,13 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                         )
                         st.success(f"✅ Show Programme Request Received! We've emailed a confirmation to **{c_email}** and will send your mobile running order link, live host control link, A4 QR poster & table cards shortly.")
 
-            t1, t2 = st.columns([2.2, 1.3])
-            t1.markdown("<div style='font-size:11.5px;color:#f3d98b;padding-top:6px;'>💛 <strong>Free for Grassroots Gyms &amp; Amateur Clubs</strong> — Supported by voluntary promoter &amp; sponsor tips.</div>", unsafe_allow_html=True)
-            t2.link_button("🔔 Support Final Bell", TIP_PROMOTER_URL, use_container_width=True)
+            st.markdown(
+                "<div style='font-size:11.5px;color:#f3d98b;text-align:center;margin:8px 0 6px 0;'>"
+                "💛 <strong>Free for Grassroots Gyms &amp; Amateur Clubs</strong> — Supported by voluntary promoter &amp; sponsor tips."
+                "</div>",
+                unsafe_allow_html=True,
+            )
+            st.link_button("🔔 Support Final Bell", TIP_PROMOTER_URL, use_container_width=True)
 
 def _fetch_espn_upcoming_bouts():
     found = []
