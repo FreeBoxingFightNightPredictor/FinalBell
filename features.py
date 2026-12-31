@@ -880,22 +880,19 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                         f"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;'>{role_h}"
                         f"<span style='background:{b['st_bg']};color:{b['st_fg']};border:1px solid {b['st_bd']};border-radius:6px;padding:2px 8px;font-size:9.5px;font-weight:800;'>{b['st_txt']}</span></div>"
                         f"<div style='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;'>"
-                        f"<div style='background:linear-gradient(90deg,rgba(220,38,38,0.22) 0%,rgba(220,38,38,0.06) 100%);border-left:3.5px solid #ef4444;border-radius:8px;padding:7px 9px;'>"
-                        f"<div style='font-size:8.5px;color:#f87171;font-weight:900;letter-spacing:0.5px;'>🟥 RED CORNER</div>"
-                        f"<div style='font-size:13.5px;font-weight:900;color:#fff;line-height:1.15;margin-top:2px;'>{r_name}</div>{r_club_h}</div>"
+                        f"<div style='background:linear-gradient(90deg,rgba(220,38,38,0.22) 0%,rgba(220,38,38,0.06) 100%);border-left:3.5px solid #ef4444;border-radius:8px;padding:8px 10px;'>"
+                        f"<div style='font-size:14.5px;font-weight:900;color:#fff;line-height:1.15;'>{r_name}</div>{r_club_h}</div>"
                         f"<div style='background:#161b26;border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:4px 7px;font-size:10px;font-weight:900;color:#e5c158;'>VS</div>"
-                        f"<div style='background:linear-gradient(270deg,rgba(37,99,235,0.22) 0%,rgba(37,99,235,0.06) 100%);border-right:3.5px solid #3b82f6;border-radius:8px;padding:7px 9px;text-align:right;'>"
-                        f"<div style='font-size:8.5px;color:#60a5fa;font-weight:900;letter-spacing:0.5px;'>BLUE CORNER 🟦</div>"
-                        f"<div style='font-size:13.5px;font-weight:900;color:#fff;line-height:1.15;margin-top:2px;'>{b_name}</div>{b_club_h}</div>"
+                        f"<div style='background:linear-gradient(270deg,rgba(37,99,235,0.22) 0%,rgba(37,99,235,0.06) 100%);border-right:3.5px solid #3b82f6;border-radius:8px;padding:8px 10px;text-align:right;'>"
+                        f"<div style='font-size:14.5px;font-weight:900;color:#fff;line-height:1.15;'>{b_name}</div>{b_club_h}</div>"
                         f"</div><div style='font-size:10.5px;color:#94a3b8;text-align:center;margin-top:6px;font-weight:600;'>⚖️ {b['meta']}</div>"
                         f"{crowd_html}</div></div>",
                         unsafe_allow_html=True,
                     )
 
-                    ch = st.session_state[cheers_key]
                     if not b["done"] and b["id"] in st.session_state[votes_key]:
                         vd = st.session_state[votes_key][b["id"]]
-                        ac1, ac2, ac3, ac4 = st.columns([1.3, 1.3, 0.8, 0.8])
+                        ac1, ac2 = st.columns(2)
                         r_picked = vd["user"] == "red"
                         b_picked = vd["user"] == "blue"
                         if ac1.button(f"{'✅ ' if r_picked else '🔴 '}Back Red", key=f"dv_r_{b['id']}_{key_prefix}", use_container_width=True):
@@ -911,20 +908,6 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                             if vd["user"] != "blue":
                                 vd["blue"] += 1
                                 vd["user"] = "blue"
-                            st.rerun()
-                        if ac3.button(f"👏 {ch[b['id'] + '_r']}", key=f"dc_r_{b['id']}_{key_prefix}", use_container_width=True):
-                            ch[b["id"] + "_r"] += 1
-                            st.rerun()
-                        if ac4.button(f"👏 {ch[b['id'] + '_b']}", key=f"dc_b_{b['id']}_{key_prefix}", use_container_width=True):
-                            ch[b["id"] + "_b"] += 1
-                            st.rerun()
-                    else:
-                        cc1, cc2 = st.columns(2)
-                        if cc1.button(f"👏 Cheer Red ({ch[b['id'] + '_r']})", key=f"dc_fr_{b['id']}_{key_prefix}", use_container_width=True):
-                            ch[b["id"] + "_r"] += 1
-                            st.rerun()
-                        if cc2.button(f"👏 Cheer Blue ({ch[b['id'] + '_b']})", key=f"dc_fb_{b['id']}_{key_prefix}", use_container_width=True):
-                            ch[b["id"] + "_b"] += 1
                             st.rerun()
 
                 if not shown_any:
