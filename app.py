@@ -34,9 +34,10 @@ from features import (
     APP_SHARE_URL, build_invite_link, build_social_urls, render_social_share_grid,
     render_footer, generate_podium_recap_png_bytes, render_unpicked_reminder_box,
     render_ringside_corner, render_local_invite_kit, build_share_slip_text,
-    show_confirmation_modal, render_concierge_setup_box, render_promoter_info_page,
-    render_matchmaking_board, render_fighter_profile_page, render_host_league_manager,
-    render_full_admin_panel, unpack_show_state, save_show_state, extract_bout_sponsor,
+    show_confirmation_modal, render_concierge_setup_box, render_events_directory,
+    render_promoter_info_page, render_matchmaking_board, render_fighter_profile_page,
+    render_host_league_manager, render_full_admin_panel, unpack_show_state,
+    save_show_state, extract_bout_sponsor,
 )
 
 st.set_page_config(page_title="Final Bell • Boxing Fight Night Programme & Predictor", page_icon="🔔", layout="wide")
@@ -813,23 +814,26 @@ st.markdown(
 )
 
 # 3 Front-Page Modes + Discreet Admin Button on Far Right
-MAIN_MODES = ["🏟️ Shows", "🥊 Fighters", "🎯 Predictor"]
+MAIN_MODES = ["🎟️ Events", "🏟️ Promoters", "🥊 Boxers", "🎯 Predictor"]
 if "next_tab" in st.session_state:
     st.session_state["top_mode_pills"] = "🎯 Predictor"
     st.session_state["pred_sub_pills"] = st.session_state.pop("next_tab")
 if invited_lg:
     st.session_state["top_mode_pills"] = "🎯 Predictor"
 if not st.session_state.get("top_mode_pills") or st.session_state.get("top_mode_pills") not in MAIN_MODES:
-    st.session_state["top_mode_pills"] = "🏟️ Shows"
+    st.session_state["top_mode_pills"] = "🎟️ Events"
 
 active_mode = st.segmented_control(
     "Navigation:",
     MAIN_MODES,
     key="top_mode_pills",
     label_visibility="collapsed",
-) or "🏟️ Shows"
+) or "🎟️ Events"
 
-if active_mode == "🏟️ Shows":
+if active_mode == "🎟️ Events":
+    render_events_directory(all_leagues, all_fights)
+
+elif active_mode == "🏟️ Promoters":
     if is_logged_in and active_league != "GLOBAL" and all_leagues.get(active_league, {}).get("creator_username", "").lower() == active_user.lower():
         render_host_league_manager(active_league, active_user, all_fights, all_leagues, all_picks)
         st.divider()
@@ -853,7 +857,7 @@ if active_mode == "🏟️ Shows":
 
     render_promoter_info_page(all_leagues)
 
-elif active_mode == "🥊 Fighters":
+elif active_mode == "🥊 Boxers":
     render_matchmaking_board(all_leagues)
 
 else:
