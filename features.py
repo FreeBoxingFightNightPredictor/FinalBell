@@ -783,10 +783,10 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
 
                 f_col1, f_col2 = st.columns([1.8, 1.2])
                 demo_filter = f_col1.segmented_control(
-                    "Filter Bouts:", ["All (3)", "Upcoming", "Results"], default="All (3)",
+                    "Filter Bouts:", ["🔴 Live Card", "Results", "All (3)"], default="🔴 Live Card",
                     key=f"demo_flt_{key_prefix}", label_visibility="collapsed"
-                ) or "All (3)"
-                sim_finished = f_col2.toggle("⚡ Simulate Main Event Result", key=sim_key)
+                ) or "🔴 Live Card"
+                sim_finished = f_col2.toggle("⚡ Simulate Bout 1 Result", key=sim_key)
 
                 q_search = st.text_input(
                     "Search boxer or gym:", placeholder="🔍 Search fighter or club (e.g. Witham, Tommy, Essex)...",
@@ -804,17 +804,17 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                     unsafe_allow_html=True,
                 )
 
-                me_done = bool(sim_finished)
+                b1_done = bool(sim_finished)
                 demo_bouts = [
                     {
-                        "id": "me", "role": "MAIN EVENT", "is_me": True,
-                        "red": "Tommy Miller • Witham ABC", "blue": "Billy Carter • Essex",
-                        "meta": "Welterweight • 3x2 Mins • Championship Bout",
-                        "done": me_done,
-                        "st_txt": "✅ Tommy Miller (PTS)" if me_done else "🔔 NEXT IN RING",
-                        "st_bg": "#064e3b" if me_done else "#78350f",
-                        "st_fg": "#a7f3d0" if me_done else "#fde68a",
-                        "st_bd": "#10b981" if me_done else "#f59e0b",
+                        "id": "b1", "role": "BOUT 1", "is_me": False,
+                        "red": "Alfie Cole • Witham ABC", "blue": "Harry Webb • Southend",
+                        "meta": "Lightweight • 3x2 Mins",
+                        "done": b1_done,
+                        "st_txt": "✅ Alfie Cole (PTS)" if b1_done else "🔔 NEXT IN RING",
+                        "st_bg": "#064e3b" if b1_done else "#78350f",
+                        "st_fg": "#a7f3d0" if b1_done else "#fde68a",
+                        "st_bd": "#10b981" if b1_done else "#f59e0b",
                     },
                     {
                         "id": "b2", "role": "BOUT 2", "is_me": False,
@@ -824,22 +824,19 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                         "st_txt": "⏰ 8:15 PM", "st_bg": "#121621", "st_fg": "#cbd5e1", "st_bd": "#262d40",
                     },
                     {
-                        "id": "b1", "role": "BOUT 1", "is_me": False,
-                        "red": "Alfie Cole • Witham ABC", "blue": "Harry Webb • Southend",
-                        "meta": "Lightweight • 3x2 Mins",
-                        "done": True,
-                        "st_txt": "✅ Alfie Cole (PTS)", "st_bg": "#064e3b", "st_fg": "#a7f3d0", "st_bd": "#10b981",
+                        "id": "me", "role": "MAIN EVENT", "is_me": True,
+                        "red": "Tommy Miller • Witham ABC", "blue": "Billy Carter • Essex",
+                        "meta": "Welterweight • 3x2 Mins • Championship Bout",
+                        "done": False,
+                        "st_txt": "⏰ 9:30 PM", "st_bg": "#121621", "st_fg": "#cbd5e1", "st_bd": "#262d40",
                     },
                 ]
                 shown_any = False
                 for b in demo_bouts:
-                    if demo_filter == "Upcoming" and b["done"]:
+                    if demo_filter.startswith("🔴") and b["done"]:
                         continue
                     if demo_filter == "Results" and not b["done"]:
                         continue
-                    if q_search and q_search not in f"{b['red']} {b['blue']} {b['meta']}".lower():
-                        continue
-                    shown_any = True
 
                     role_h = (
                         f"<span style='background:#7f1d1d;color:#fde68a;border:1px solid #d4af37;border-radius:5px;padding:1px 6px;font-size:9.5px;font-weight:900;'>🔥 {b['role']}</span>"
