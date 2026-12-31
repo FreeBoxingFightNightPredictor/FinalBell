@@ -234,19 +234,19 @@ if qp_view == "card":
                 ir_rp = round((ir_cr / ir_tot_ch) * 100) if (ir_cr + ir_cb) > 0 else 50
                 ir_bp = 100 - ir_rp
                 st.markdown(
-                    f"<div style='background:linear-gradient(135deg,#2b0909 0%,#120d14 60%,#0a1326 100%);border:2px solid #ef4444;border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 0 16px rgba(239,68,68,0.28);'>"
-                    f"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>"
-                    f"<span style='background:#dc2626;color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:900;letter-spacing:0.6px;'>🔴 IN THE RING RIGHT NOW</span>"
-                    f"<span style='font-size:10.5px;font-weight:800;color:#fde68a;'>{ir_w or in_ring_bout.get('event_name', '')}</span></div>"
-                    f"<div class='bout-split' style='margin:2px 0 6px 0;'>"
-                    f"<div class='corner-red'><div class='corner-tag-r'>🟥 Red Corner</div><div class='fighter-name'>{in_ring_bout['fighter_a']}</div></div>"
-                    f"<div class='vs-badge'>VS</div>"
-                    f"<div class='corner-blue'><div class='corner-tag-b'>Blue Corner 🟦</div><div class='fighter-name'>{in_ring_bout['fighter_b']}</div></div></div>"
-                    f"<div style='display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;color:#e2e8f0;margin-bottom:2px;'>"
-                    f"<span>🔥 RED CHEERS: {ir_cr}</span><span>CROWD HYPE METER</span><span>{ir_cb} :BLUE CHEERS 🔥</span></div>"
-                    f"<div style='display:flex;height:6px;border-radius:4px;overflow:hidden;background:#1e2536;'>"
-                    f"<div style='width:{ir_rp}%;background:#ef4444;'></div><div style='width:{ir_bp}%;background:#3b82f6;'></div></div>"
-                    f"{(f'<div style=\"margin-top:5px;text-align:center;font-size:10.5px;font-weight:800;color:#e5c158;\">🤝 {ir_spon}</div>' if ir_spon else '')}"
+                    f"<div style='background:{card_bg};border:1.5px solid {card_bd};border-radius:12px;padding:10px 11px;margin-bottom:4px;'>"
+                    f"<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;'>"
+                    f"{role_pill}{st_pill}"
+                    f"</div>"
+                    f"<div style='display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:7px;margin:2px 0 6px 0;'>"
+                    f"<div style='background:linear-gradient(90deg,rgba(220,38,38,0.22) 0%,rgba(220,38,38,0.06) 100%);border-left:3.5px solid #ef4444;border-radius:8px;padding:8px 10px;min-width:0;'>"
+                    f"<div style='font-size:14.5px;font-weight:900;color:#fff;line-height:1.15;word-break:break-word;'>{ra_name}</div>{ra_club_h}{r_bio_h}{r_ig_h}</div>"
+                    f"<div style='background:#161b26;border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:4px 7px;font-size:10px;font-weight:900;color:#e5c158;'>VS</div>"
+                    f"<div style='background:linear-gradient(270deg,rgba(37,99,235,0.22) 0%,rgba(37,99,235,0.06) 100%);border-right:3.5px solid #3b82f6;border-radius:8px;padding:8px 10px;text-align:right;min-width:0;'>"
+                    f"<div style='font-size:14.5px;font-weight:900;color:#fff;line-height:1.15;word-break:break-word;'>{bb_name}</div>{bb_club_h}{b_bio_h}{b_ig_h}</div>"
+                    f"</div>"
+                    f"<div style='font-size:11px;color:#94a3b8;text-align:center;font-weight:600;'>⚖️ {meta_txt}</div>"
+                    f"{bspon_html}{crowd_bar_h}"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
@@ -412,44 +412,25 @@ if qp_view == "card":
                 if f_prof.get("tix") and bf["status"] == "OPEN":
                     tix_u = f_prof["tix"] if f_prof["tix"].startswith(("http://", "https://")) else "https://" + f_prof["tix"]
                     st.link_button("🎟️ Buy Tickets / Support Fighter", tix_u, use_container_width=True)
-                if cd_lg != "GLOBAL" and supabase:
-                    if bf["status"] == "OPEN":
-                        u_side = user_voted.get(bid)
-                        ac1, ac2, ac3, ac4 = st.columns([1.3, 1.3, 0.8, 0.8])
-                        if ac1.button(f"{'✅ ' if u_side == 'r' else '🔴 '}Back Red", key=f"cv_r_{cd_lg}_{bid}", use_container_width=True):
-                            v_rec = votes_map.setdefault(bid, {"r": 0, "b": 0})
-                            if u_side == "b":
-                                v_rec["b"] = max(0, int(v_rec.get("b", 0)) - 1)
-                            if u_side != "r":
-                                v_rec["r"] = int(v_rec.get("r", 0)) + 1
-                                user_voted[bid] = "r"
-                                save_show_state(cd_lg, l_live, show_st)
-                                st.rerun()
-                        if ac2.button(f"{'✅ ' if u_side == 'b' else '🔵 '}Back Blue", key=f"cv_b_{cd_lg}_{bid}", use_container_width=True):
-                            v_rec = votes_map.setdefault(bid, {"r": 0, "b": 0})
-                            if u_side == "r":
-                                v_rec["r"] = max(0, int(v_rec.get("r", 0)) - 1)
-                            if u_side != "b":
-                                v_rec["b"] = int(v_rec.get("b", 0)) + 1
-                                user_voted[bid] = "b"
-                                save_show_state(cd_lg, l_live, show_st)
-                                st.rerun()
-                        if ac3.button(f"👏 {cr}", key=f"cc_r_{cd_lg}_{bid}", use_container_width=True):
-                            ch_rec["r"] = cr + 1
+                if cd_lg != "GLOBAL" and supabase and bf["status"] == "OPEN":
+                    u_side = user_voted.get(bid)
+                    ac1, ac2 = st.columns(2)
+                    if ac1.button(f"{'✅ ' if u_side == 'r' else '🔴 '}Back Red", key=f"cv_r_{cd_lg}_{bid}", use_container_width=True):
+                        v_rec = votes_map.setdefault(bid, {"r": 0, "b": 0})
+                        if u_side == "b":
+                            v_rec["b"] = max(0, int(v_rec.get("b", 0)) - 1)
+                        if u_side != "r":
+                            v_rec["r"] = int(v_rec.get("r", 0)) + 1
+                            user_voted[bid] = "r"
                             save_show_state(cd_lg, l_live, show_st)
                             st.rerun()
-                        if ac4.button(f"👏 {cb}", key=f"cc_b_{cd_lg}_{bid}", use_container_width=True):
-                            ch_rec["b"] = cb + 1
-                            save_show_state(cd_lg, l_live, show_st)
-                            st.rerun()
-                    else:
-                        cc1, cc2 = st.columns(2)
-                        if cc1.button(f"👏 Cheer Red ({cr})", key=f"cc_fr_{cd_lg}_{bid}", use_container_width=True):
-                            ch_rec["r"] = cr + 1
-                            save_show_state(cd_lg, l_live, show_st)
-                            st.rerun()
-                        if cc2.button(f"👏 Cheer Blue ({cb})", key=f"cc_fb_{cd_lg}_{bid}", use_container_width=True):
-                            ch_rec["b"] = cb + 1
+                    if ac2.button(f"{'✅ ' if u_side == 'b' else '🔵 '}Back Blue", key=f"cv_b_{cd_lg}_{bid}", use_container_width=True):
+                        v_rec = votes_map.setdefault(bid, {"r": 0, "b": 0})
+                        if u_side == "r":
+                            v_rec["r"] = max(0, int(v_rec.get("r", 0)) - 1)
+                        if u_side != "b":
+                            v_rec["b"] = int(v_rec.get("b", 0)) + 1
+                            user_voted[bid] = "b"
                             save_show_state(cd_lg, l_live, show_st)
                             st.rerun()
 
