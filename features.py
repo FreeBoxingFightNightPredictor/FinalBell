@@ -706,7 +706,14 @@ def render_promoter_info_page(all_leagues):
         s2.info("**Step 2: Share QR & Boxer Cards**\nPrint your A4 posters & table cards, and send boxers their custom *Fighting Tonight* promo graphics.")
         s3.info("**Step 3: Tap Results Ringside**\nControl the ring status, weigh-in checklist, and official results in 2 seconds from any phone.")
 
-    st.markdown("### 👀 Try the Live Spectator Card & Request Your Free Pack")
+    st.markdown(
+        "<div style='background:linear-gradient(90deg,#121622 0%,#26180d 100%);border:1.5px solid rgba(212,175,55,0.6);border-radius:12px;padding:12px 15px;margin:10px 0 8px 0;'>"
+        "<div style='font-size:10px;font-weight:900;color:#e5c158;letter-spacing:1.2px;text-transform:uppercase;'>LIVE DEMO &amp; CLUB ONBOARDING</div>"
+        "<div style='font-size:16.5px;font-weight:900;color:#ffffff;margin-top:2px;'>Interactive Running Order &amp; Free Show Pack Request</div>"
+        "<div style='font-size:12px;color:#cbd5e1;margin-top:2px;'>Test the live mobile card below or submit your upcoming fight night details in 60 seconds.</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
     render_concierge_setup_box(all_leagues, key_prefix="info_page", show_banner=False)
 
 def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
@@ -731,8 +738,11 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
 
     if is_open:
         with st.container(border=True):
-            if st.button("👀 Preview Live Spectator Running Order Demo", key=f"demo_btn_{key_prefix}", use_container_width=True):
-                st.session_state[f"show_demo_{key_prefix}"] = not st.session_state.get(f"show_demo_{key_prefix}", False)
+            demo_open = st.session_state.get(f"show_demo_{key_prefix}", False)
+            demo_lbl = "✖ Hide Interactive Demo" if demo_open else "📱 Launch Interactive Spectator Card Demo"
+            if st.button(demo_lbl, key=f"demo_btn_{key_prefix}", type="secondary", use_container_width=True):
+                st.session_state[f"show_demo_{key_prefix}"] = not demo_open
+                st.rerun()
 
             if st.session_state.get(f"show_demo_{key_prefix}"):
                 demo_logo = get_default_brand_logo_b64()
