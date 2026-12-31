@@ -49,7 +49,7 @@ AMAZON_URL_GUARDS = _get_secret("AMAZON_URL_GUARDS", AMAZON_URL)
 AMAZON_URL_BAGS = _get_secret("AMAZON_URL_BAGS", AMAZON_URL)
 
 def unpack_show_state(raw_members):
-    state = {"in_ring": "", "interval": "", "raffle": "", "charity_name": "", "charity_url": "", "votes": {}, "cheers": {}, "fotn": {}, "weighin": {}, "fighters": {}}
+    state = {"in_ring": "", "interval": "", "raffle": "", "charity_name": "", "charity_url": "", "ticket_url": "", "public_listed": True, "votes": {}, "cheers": {}, "fotn": {}, "weighin": {}, "fighters": {}}
     for tok in str(raw_members or "").split("|"):
         if tok.startswith("SHOWSTATE:"):
             try:
@@ -669,6 +669,111 @@ def show_confirmation_modal(player_name, league_code, picks_rows, fight_lookup, 
     st.code(slip_txt, language=None)
     share_u = build_invite_link(league_code, invite_code) if (league_code != "GLOBAL" and invite_code) else APP_SHARE_URL.rstrip("/")
     render_social_share_grid(slip_txt, share_u)
+def render_events_directory(all_leagues, all_fights):
+    st.markdown(
+        "<div style='background:linear-gradient(135deg,#0b0e14 0%,#1f180c 55%,#0b0e14 100%);border:1.5px solid rgba(212,175,55,0.65);border-radius:14px;padding:14px 16px;margin-bottom:10px;'>"
+        "<div style='font-size:10px;font-weight:900;color:#e5c158;letter-spacing:1.2px;text-transform:uppercase;'>🎟️ LIVE &amp; UPCOMING UK BOXING EVENTS</div>"
+        "<div style='font-size:18px;font-weight:900;color:#fff;margin-top:2px;'>Find Local Shows, Buy Tickets &amp; Follow Live Running Orders</div>"
+        "<div style='font-size:12px;color:#cbd5e1;margin-top:2px;'>Browse grassroots club nights, white-collar shows, and charity events near you.</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    events = []
+    # 1. Include active club/promoter shows
+    for lc, lg in all_leagues.items():
+        if is_system_league(lc):
+            continue
+        prize, logo_b64, spon, _, _, _ = unpack_league_branding(lg.get("prize_note", ""))
+        st_data = unpack_show_state(lg.get("members", ""))
+        if st_data.get("public_listed") is False:
+            continue
+        bouts = [f for f in all_fights if (f.get("league_scope") or "").upper() == lc]
+        open_b = [b for b in bouts if b["status"] == "OPEN"]
+        fin_b = [b for b in bouts if b["status"] == "FINISHED"]
+        earliest_dt = min([str(b.get("lock_time") or "") for b in bouts if b.get("lock_time")], default="")
+        dt_lbl = format_fight_times(earliest_dt) if earliest_dt else "Upcoming Show"
+        me_b = next((b for b in bouts if is_double_points_fight(b)), (bouts[0] if bouts else None))
+        me_txt = f"{me_b['fighter_a']} vs {me_b['fighter_b']}" if me_b else ""
+        events.append({
+            "kind": "SHOW_PACK",
+            "code": lc,
+            "title": lc,
+            "venue": prize,
+            "date_lbl": dt_lbl,
+            "sort_dt": earliest_dt or "9999",
+            "logo": logo_b64 or get_default_brand_logo_b64(),
+            "me": me_txt,
+            "bouts_cnt": len(bouts),
+            "is_live": bool(st_data.get("in_ring") or (open_b and fin_b)),
+            "tix_url": st_data.get("ticket_url", ""),
+            "charity": st_data.get("charity_name", ""),
+            "spon": spon,
+        })
+
+    # 2. Also include promoter-listed open show events from the Matchmaking/Events board
+    for mm in _load_mm_listings(all_leagues):
+        if mm.get("kind") == "SHOW":
+            events.append({
+                "kind": "LISTING",
+                "id": mm.get("id"),
+                "title": mm.get("name", ""),
+                "venue": f"{mm.get('org', '')} • {mm.get('region', '')}",
+                "date_lbl": mm.get("exp", "Upcoming"),
+                "sort_dt": "8888",
+                "logo": mm.get("photo") or get_default_brand_logo_b64(),
+                "me": f"Seeking: {mm.get('weight', '')} ({mm.get('code', '')})",
+                "bouts_cnt": 0,
+                "is_live": False,
+                "tix_url": mm.get("extra_url", "") or mm.get("sponsor_url", ""),
+                "charity": mm.get("charity", ""),
+                "spon": mm.get("sponsor", ""),
+                "contact": mm.get("contact", ""),
+            })
+
+    q_ev = st.text_input("Search events:", placeholder="🔍 Search club, town, boxer or date...", key="ev_dir_q", label_visibility="collapsed").strip().lower()
+    filtered_ev = [e for e in events if not q_ev or q_ev in f"{e['title']} {e['venue']} {e['me']} {e['date_lbl']} {e['charity']}".lower()]
+
+    if not filtered_ev:
+        st.info("No public events listed yet — promoters can list their upcoming show and ticket link under the **🏟️ Promoters** tab!")
+    else:
+        for idx, ev in enumerate(sorted(filtered_ev, key=lambda x: (0 if x["is_live"] else 1, x["sort_dt"]))):
+            badge_h = (
+                "<span style='background:#991b1b;color:#fff;border:1px solid #f87171;border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:900;'>🔴 LIVE TONIGHT</span>"
+                if ev["is_live"]
+                else "<span style='background:#181f30;color:#e5c158;border:1px solid rgba(212,175,55,0.5);border-radius:6px;padding:2px 7px;font-size:9.5px;font-weight:800;'>📅 UPCOMING SHOW</span>"
+            )
+            me_h = f"<div style='font-size:12px;color:#fde68a;font-weight:800;margin-top:4px;'>🔥 {ev['me']}</div>" if ev["me"] else ""
+            ch_h = f"<span style='font-size:10px;color:#f472b6;font-weight:800;margin-left:8px;'>🎗️ {ev['charity']}</span>" if ev["charity"] else ""
+            st.markdown(
+                f"<div style='background:#0a0d13;border:1.5px solid {'#ef4444' if ev['is_live'] else 'rgba(212,175,55,0.45)'};border-radius:12px;padding:11px 12px;margin-bottom:5px;'>"
+                f"<div style='display:flex;align-items:center;gap:11px;'>"
+                f"<img src='data:image/png;base64,{ev['logo']}' style='width:54px;height:54px;object-fit:contain;border-radius:10px;background:#090c12;padding:3px;border:1px solid #d4af37;flex-shrink:0;'/>"
+                f"<div style='min-width:0;flex:1;'>"
+                f"<div style='display:flex;align-items:center;flex-wrap:wrap;gap:4px;'>{badge_h}{ch_h}</div>"
+                f"<div style='font-size:16px;font-weight:900;color:#fff;margin-top:3px;'>{ev['title']}</div>"
+                f"<div style='font-size:11.5px;color:#94a3b8;margin-top:1px;'>⏰ {ev['date_lbl']} {('• ' + ev['venue']) if ev['venue'] else ''}</div>"
+                f"{me_h}</div></div></div>",
+                unsafe_allow_html=True,
+            )
+            tix_u = str(ev.get("tix_url") or "").strip()
+            if tix_u and not tix_u.startswith(("http://", "https://")):
+                tix_u = "https://" + tix_u
+
+            if ev["kind"] == "SHOW_PACK":
+                c_b1, c_b2 = st.columns(2 if tix_u else 1)
+                if c_b1.button(f"📱 Live Running Order ({ev['bouts_cnt']} Bouts)", key=f"ev_card_{ev['code']}_{idx}", type="primary", use_container_width=True):
+                    st.query_params["view"], st.query_params["league"] = "card", ev["code"]
+                    st.rerun()
+                if tix_u:
+                    c_b2.link_button("🎟️ Buy Tickets", tix_u, use_container_width=True)
+            else:
+                c_b1, c_b2 = st.columns(2 if tix_u else 1)
+                if c_b1.button("📋 Event Details & Contact", key=f"ev_det_{ev['id']}_{idx}", use_container_width=True):
+                    st.query_params["view"], st.query_params["id"] = "fighter", ev["id"]
+                    st.rerun()
+                if tix_u:
+                    c_b2.link_button("🎟️ Buy Tickets", tix_u, use_container_width=True)
 def render_promoter_info_page(all_leagues):
     with st.expander("🎁 Everything Included in Your Free Fight Night Pack & Info Flyer", expanded=False):
         info_url = f"{APP_SHARE_URL.rstrip('/')}/?view=info"
@@ -1282,6 +1387,8 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
             rf_txt = st.text_input("🎟️ 50/50 Raffle Winning Ticket / Club Donate Note (Optional):", value=show_st.get("raffle", ""), placeholder="e.g. 🎟️ WINNING RAFFLE TICKET: #0482 — CLAIM AT RINGSIDE!").strip()[:110]
             ch_nm = st.text_input("🎗️ Official Event Charity Name (Optional):", value=show_st.get("charity_name", ""), placeholder="e.g. Supporting Cancer Research UK").strip()[:80]
             ch_lk = st.text_input("🎗️ Charity / JustGiving Donation Link (Optional):", value=show_st.get("charity_url", ""), placeholder="e.g. https://justgiving.com...").strip()[:160]
+            tix_lk = st.text_input("🎟️ Event Ticket Box-Office Link (Optional — shown on public Events tab):", value=show_st.get("ticket_url", ""), placeholder="e.g. https://eventbrite.co.uk...").strip()[:160]
+            pub_ev = st.checkbox("📢 List this show publicly on the front-page Events directory", value=show_st.get("public_listed", True))
             b_pub, b_clr = st.columns(2)
             if b_pub.form_submit_button("📢 Publish Live Banners", type="primary", use_container_width=True) and supabase:
                 cleaned = [t for t in raw_mem.split("|") if t and not t.startswith(("LIVE:", "SHOWSTATE:"))]
@@ -1289,6 +1396,8 @@ def render_host_league_manager(league_code, active_user, all_fights, all_leagues
                 show_st["raffle"] = rf_txt
                 show_st["charity_name"] = ch_nm
                 show_st["charity_url"] = ch_lk
+                show_st["ticket_url"] = tix_lk
+                show_st["public_listed"] = bool(pub_ev)
                 if lb_txt:
                     cleaned.append(f"LIVE:{lb_txt}")
                 cleaned.append("SHOWSTATE:" + json.dumps(show_st, separators=(",", ":")))
