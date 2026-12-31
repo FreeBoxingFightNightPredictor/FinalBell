@@ -835,8 +835,8 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                     b_parts = [p.strip() for p in b["blue"].split("•", 1)]
                     r_name, r_club = r_parts[0], (r_parts[1] if len(r_parts) > 1 else "")
                     b_name, b_club = b_parts[0], (b_parts[1] if len(b_parts) > 1 else "")
-                    r_club_h = f"<div style='font-size:10px;color:#fca5a5;font-weight:700;margin-top:2px;'>🏟️ {r_club}</div>" if r_club else ""
-                    b_club_h = f"<div style='font-size:10px;color:#93c5fd;font-weight:700;margin-top:2px;'>🏟️ {b_club}</div>" if b_club else ""
+                    r_club_h = f"<div style='font-size:10px;color:#fca5a5;font-weight:700;margin-top:2px;'>{r_club}</div>" if r_club else ""
+                    b_club_h = f"<div style='font-size:10px;color:#93c5fd;font-weight:700;margin-top:2px;'>{b_club}</div>" if b_club else ""
 
                     card_bg = "linear-gradient(135deg,#1a140a 0%,#0f131d 65%)" if b["is_me"] else "#0f131d"
                     card_bd = "1.5px solid rgba(212,175,55,0.65)" if b["is_me"] else "1px solid #1e2536"
