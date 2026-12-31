@@ -1057,6 +1057,7 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                     unsafe_allow_html=True,
                 )
                 c_spon = st.text_input("Show Sponsor(s) / Shoutout (Optional)", placeholder="e.g. Smith & Co Scaffolding • The Crown Pub").strip()
+                c_tix = st.text_input("🎟️ Ticket Box-Office Link (Optional — shown on public Events tab)", placeholder="e.g. https://eventbrite.co.uk...").strip()[:160]
                 c_main = st.text_input("🔥 Main Event (Pinned #1 at the Top)", placeholder="e.g. Tommy Miller vs Billy Carter").strip()
                 c_undercard = st.text_area(
                     "🥊 Rest of the Bout Order (One Fight Per Line — Optional)",
@@ -1082,7 +1083,7 @@ def render_concierge_setup_box(all_leagues, key_prefix="top", show_banner=True):
                         bout_parts = ([f"{clean_main} [2X]"] if clean_main else []) + ([c_undercard] if c_undercard else [])
                         c_note = "\n".join(bout_parts).strip()
                         full_note = "Full Show Pack (QR Running Order, A4 Poster, Table Cards, Live Host Control & Sponsor Rotation)"
-                        req_meta = json.dumps({"org": c_org, "type": v_type, "name": c_name, "email": c_email, "date": c_date, "note": full_note, "bouts": c_note, "bs_name": bs_fname, "bs_img": bs_prev_b64})
+                        req_meta = json.dumps({"org": c_org, "type": v_type, "name": c_name, "email": c_email, "date": c_date, "note": full_note, "bouts": c_note, "tix": c_tix, "bs_name": bs_fname, "bs_img": bs_prev_b64})
                         brand_blob = pack_league_branding(c_prize[:80], cl_b64, c_spon[:90], sp_b64, [], req_meta)
                         if supabase:
                             supabase.table("leagues").insert({
@@ -1744,6 +1745,15 @@ def render_full_admin_panel(all_fights, all_leagues, all_picks):
                         final_brand = pack_league_branding(r_prize, r_clogo, r_spon, r_slogo)
                         sel_toks = ",".join([f"DATE:{k}" for k in inc_dates])
                         supabase.table("leagues").insert({"league_name": new_lg_code, "invite_code": inv_c, "creator_username": new_host_u, "selected_fights": sel_toks, "prize_note": final_brand, "members": f"AUTH:{new_host_u}:{packed_pw}"}).execute()
+
+                        inv_c = generate_invite_code()
+                        packed_pw = pack_pin_and_recovery(new_host_pin)
+                        final_brand = pack_league_branding(r_prize, r_clogo, r_spon, r_slogo)
+                        sel_toks = ",".join([f"DATE:{k}" for k in inc_dates])
+                        init_state = unpack_show_state("")
+                        init_state["ticket_url"] = str(r_meta.get("tix") or "").strip()
+                        init_members = f"AUTH:{new_host_u}:{packed_pw}|SHOWSTATE:" + json.dumps(init_state, separators=(",", ":"))
+                        supabase.table("leagues").insert({"league_name": new_lg_code, "invite_code": inv_c, "creator_username": new_host_u, "selected_fights": sel_toks, "prize_note": final_brand, "members": init_members}).execute()
 
                         b_lines = [ln.strip() for ln in str(r_meta.get("bouts") or "").splitlines() if re.search(r"\bvs\.?\b", ln, re.I)]
                         if b_lines:
